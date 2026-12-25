@@ -55,3 +55,7 @@ id_rsa*
 !/README.md
 !CODE_OF_CONDUCT.md
 !/CODE_OF_CONDUCT.md
+
+# Shared Claude Code rules and skills (personal settings stay local)
+!/.claude/**/*.md
+.claude/settings.local.json
