@@ -159,6 +159,16 @@ export const APP_REGISTRY: Record<string, AppDefinition> = {
     defaultSize: { width: 620, height: 420 },
     isSingleton: false,
   },
+  'claude': {
+    id: 'claude',
+    title: 'Claude',
+    iconName: 'Asterisk',
+    category: 'tools',
+    target: 'host',
+    description: 'A small crab that builds any word you type.',
+    defaultSize: { width: 620, height: 520 },
+    isSingleton: true,
+  },
   'music': {
     id: 'music',
     title: 'Music Player',

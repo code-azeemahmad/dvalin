@@ -103,6 +103,7 @@ export const RetroDesktopIcons: React.FC = () => {
           <DesktopIcon label="Control Panel" onOpen={() => openWindow('control-panel')}><PixelIcon name="sliders" className="h-9 w-9" /></DesktopIcon>
           <DesktopIcon label="My Socials" onOpen={() => setIsSocialsOpen(true)}><SocialsIcon /></DesktopIcon>
           <DesktopIcon label="Community" onOpen={() => openWindow('about')}><CommunityIcon /></DesktopIcon>
+          <DesktopIcon label="Claude" onOpen={() => openWindow('claude')}><PixelIcon name="crab" className="h-9 w-9" /></DesktopIcon>
         </div>
       </div>
       <MySocialsModal isOpen={isSocialsOpen} onClose={() => setIsSocialsOpen(false)} />

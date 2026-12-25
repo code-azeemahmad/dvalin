@@ -11,6 +11,7 @@ import { EmulatorManager } from '@/features/emulator/EmulatorManager';
 import { AboutApp } from '@/components/applications/AboutApp';
 import { BrowserApp } from '@/components/applications/BrowserApp';
 import { CalculatorApp } from '@/components/applications/CalculatorApp';
+import { ClaudeApp } from '@/components/applications/ClaudeApp';
 import { ControlPanelApp } from '@/components/applications/ControlPanelApp';
 import { FileExplorerApp } from '@/components/applications/FileExplorerApp';
 import { MessagesApp } from '@/components/applications/MessagesApp';
@@ -46,6 +47,7 @@ const SCREENS: Record<string, React.ReactElement> = {
   About: <AboutApp />,
   Browser: <BrowserApp />,
   Calculator: <CalculatorApp />,
+  Claude: <ClaudeApp />,
   'Control Panel': <ControlPanelApp />,
   'File Explorer': <FileExplorerApp />,
   Messages: <MessagesApp />,

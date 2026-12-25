@@ -10,6 +10,7 @@ const COLORS: Record<string, string> = {
   y: '#ffd75e',
   r: '#e0473c',
   l: '#d3f1f7',
+  c: '#d97757',
 };
 
 /** One character per pixel, in square drawings; a dot is transparent. */
@@ -27,6 +28,7 @@ const ICONS = {
   screen: ['kkkkkkkkkkkk', 'kssssssssssk', 'ksbbbbbbbbsk', 'ksbwbbbbwbsk', 'ksbbbbbbbbsk', 'ksbwbbbbwbsk', 'ksbbwwwwbbsk', 'ksbbbbbbbbsk', 'kssssssssgsk', 'kkkkkkkkkkkk', '...kkkkkk...', '..kkkkkkkk..'],
   calculator: ['................', '..kkkkkkkkkkkk..', '..kbbbbbbbbbbk..', '..kbllllllllbk..', '..kbllllklklbk..', '..kbllllllllbk..', '..kbbbbbbbbbbk..', '..kbwwbwwboobk..', '..kbwwbwwboobk..', '..kbbbbbbbbbbk..', '..kbwwbwwbyybk..', '..kbwwbwwbyybk..', '..kbbbbbbbbbbk..', '..kbwwwwwbyybk..', '..kkkkkkkkkkkk..', '................'],
   sliders: ['................', '.kkkkkkkkkkkkkk.', '.kbbbbbbbbbbbbk.', '.kbbyyybbbbbbbk.', '.kbkyyykkkkkkbk.', '.kbbyyybbbbbbbk.', '.kbbbbbbbbbbbbk.', '.kbbbbbbooobbbk.', '.kbkkkkkoookkbk.', '.kbbbbbbooobbbk.', '.kbbbbbbbbbbbbk.', '.kbbbwwwbbbbbbk.', '.kbkkwwwkkkkkbk.', '.kbbbwwwbbbbbbk.', '.kbbbbbbbbbbbbk.', '.kkkkkkkkkkkkkk.'],
+  crab: ['.................', '.................', '.................', '..ccccccccccccc..', '..ccccccccccccc..', '..cckccccccckcc..', '..cckccccccckcc..', 'ccccccccccccccccc', 'ccccccccccccccccc', '..ccccccccccccc..', '..ccccccccccccc..', '..c.c.......c.c..', '..c.c.......c.c..', '.................', '.................', '.................', '.................'],
   note: ['............', '..kkkkkkk...', '..kwwwwwkk..', '..kwwwwwkkk.', '..kwsssswwk.', '..kwwwwwwwk.', '..kwssssswk.', '..kwwwwwwwk.', '..kwsssswwk.', '..kwwwwwwwk.', '..kkkkkkkkk.', '............'],
   picture: ['............', 'kkkkkkkkkkkk', 'kwwwwwwwwwwk', 'kwbbbbbbbbwk', 'kwbbbbbyybwk', 'kwbbbbbyybwk', 'kwbgbbbbbbwk', 'kwgggbbgbbwk', 'kwggggggggwk', 'kwwwwwwwwwwk', 'kkkkkkkkkkkk', '............'],
   disc: ['....kkkk....', '..kkrrrrkk..', '.krrrrrrrrk.', '.krrrrrrwrk.', 'krrrkkkkrwrk', 'krrrkwwkrrrk', 'krrrkwwkrrrk', 'krrrkkkkrrrk', '.krrrrrrrrk.', '.krrrrrrrrk.', '..kkrrrrkk..', '....kkkk....'],
