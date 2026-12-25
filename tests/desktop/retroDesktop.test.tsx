@@ -35,7 +35,7 @@ describe('Retro Desktop Redesign Components', () => {
     act(() => root.unmount()); // stops its progress timer
   });
 
-  it('renders UserSignInScreen with Dash avatar, password input, and comic bubble', () => {
+  it('renders UserSignInScreen with Durin avatar, password input, and comic bubble', () => {
     const onSignIn = vi.fn();
     const container = document.createElement('div');
     const root = createRoot(container);
@@ -44,7 +44,7 @@ describe('Retro Desktop Redesign Components', () => {
       root.render(<UserSignInScreen onSignIn={onSignIn} />);
     });
 
-    expect(container.textContent).toContain('Dash');
+    expect(container.textContent).toContain('Durin');
     expect(container.textContent).toContain("It's open.");
     expect(container.textContent).toContain('Just press Enter.');
     const input = container.querySelector('input[type="password"]');
@@ -82,7 +82,7 @@ describe('Retro Desktop Redesign Components', () => {
 
     expect(container.textContent).toContain('ReadMe.txt');
     expect(container.textContent).toContain('Calculator');
-    expect(container.textContent).toContain("Dash's Journal");
+    expect(container.textContent).toContain("Durin's Journal");
     expect(container.textContent).toContain('archive');
     expect(container.textContent).toContain('Control Panel');
     expect(container.textContent).toContain('My Socials');
@@ -179,7 +179,7 @@ describe('Retro Desktop Redesign Components', () => {
     });
 
     expect(container.textContent).toContain('ReadMe.txt');
-    expect(container.textContent).toContain("Dash's Journal.txt");
+    expect(container.textContent).toContain("Durin's Journal.txt");
     expect(container.textContent).toContain('WELCOME TO DVALIN OS');
     expect(container.querySelector('textarea')).toBeDefined();
   });
@@ -197,7 +197,7 @@ describe('Retro Desktop Redesign Components', () => {
     expect(container.textContent).toContain('C');
   });
 
-  it('renders MessagesApp with Dash conversations', () => {
+  it('renders MessagesApp with Durin conversations', () => {
     const container = document.createElement('div');
     const root = createRoot(container);
 
@@ -205,7 +205,7 @@ describe('Retro Desktop Redesign Components', () => {
       root.render(<MessagesApp />);
     });
 
-    expect(container.textContent).toContain('Dash');
+    expect(container.textContent).toContain('Durin');
     expect(container.textContent).toContain('Welcome to Dvalin OS');
     expect(container.textContent).toContain('uname -a');
   });
@@ -348,8 +348,8 @@ describe('Retro Desktop Redesign Components', () => {
     });
 
     // Check home portal elements
-    expect(container.textContent).toContain('WebOS Navigator');
-    expect(container.textContent).toContain('FrogFind');
+    expect(container.querySelector('input[type="range"][aria-label="Year to browse"]')).not.toBeNull();
+    expect(container.textContent).toContain('Hacker News');
     expect(container.textContent).toContain('Wikipedia');
 
     // Click Wikipedia bookmark

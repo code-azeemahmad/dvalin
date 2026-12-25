@@ -96,8 +96,8 @@ export const APP_REGISTRY: Record<string, AppDefinition> = {
     category: 'tools',
     target: 'host',
     description: 'Text and code editor for ReadMe notes and personal journals.',
-    defaultSize: { width: 720, height: 500 },
-    defaultPosition: { x: 140, y: 70 },
+    defaultSize: { width: 880, height: 540 },
+    defaultPosition: { x: 110, y: 40 },
     isSingleton: false,
   },
   'file-explorer': {

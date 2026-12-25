@@ -2,9 +2,10 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import zlib from 'node:zlib';
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import vm from 'node:vm';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { isPublicAddress } from '../../server/addressPolicy';
-import { DEFAULT_POLICY } from '../../server/fetchPublicPage';
+import { DEFAULT_POLICY, fetchPublicPage } from '../../server/fetchPublicPage';
 import { createProxyHandler, injectNavigation } from '../../server/webProxy';
 
 const listen = (handler: http.RequestListener): Promise<http.Server> =>
@@ -108,6 +109,19 @@ describe('web proxy', () => {
     expect((await get(open, `${origin(site)}/slow`)).status).toBe(504);
   });
 
+  it('gives distant servers more than the 250 ms Node allows per address by default', async () => {
+    const get = vi.spyOn(http, 'get');
+    await fetchPublicPage(new URL(origin(site)), { ...DEFAULT_POLICY, isAllowedAddress: () => true });
+    expect(get.mock.calls[0][1]).toMatchObject({ autoSelectFamilyAttemptTimeout: 3_000 });
+    get.mockRestore();
+  });
+
+  it('tells the Browser app why a page failed', async () => {
+    const html = await (await get(open, `${origin(site)}/slow`)).text();
+    expect(html).toContain("type: 'WEBOS_ERROR'");
+    expect(html).toContain('The website took too long to answer.');
+  });
+
   it('rejects bad input and other methods', async () => {
     expect((await get(open, 'not a url')).status).toBe(400);
     expect((await get(open, 'ftp://example.com/')).status).toBe(400);
@@ -122,5 +136,26 @@ describe('web proxy', () => {
 
   it('escapes the base URL it inserts', () => {
     expect(injectNavigation('<HEAD lang="x"><title>', new URL("https://e.com/?a='&b"))).toMatch(/^<HEAD lang="x"><base href="https:\/\/e\.com\/\?a=%27&amp;b">/);
+  });
+
+  it('lets scripts that need storage, cookies or history run in the sandbox', () => {
+    const script = /<script>([\s\S]*?)<\/script>/.exec(injectNavigation('', new URL('https://e.com/')))![1];
+    const denied = () => { throw new Error('SecurityError'); };
+    class History { pushState() { denied(); } replaceState() { denied(); } }
+    const page: Record<string, unknown> = {
+      document: { addEventListener: () => undefined, baseURI: 'https://e.com/', title: 'T' },
+      History, history: new History(), addEventListener: () => undefined, URL,
+      parent: { postMessage: vi.fn() },
+    };
+    for (const name of ['localStorage', 'sessionStorage']) Object.defineProperty(page, name, { get: denied, configurable: true });
+    page.window = page;
+    vm.runInNewContext(script, page);
+    const result = vm.runInNewContext(
+      `localStorage.setItem('a', 1); document.cookie = 'k=v; path=/'; document.cookie = 'z=1'; history.pushState({}, '', '/x');
+       window.open('/next'); [localStorage.getItem('a'), localStorage.getItem('b'), localStorage.length, document.cookie].join('|')`,
+      page
+    );
+    expect(result).toBe('1||1|k=v; z=1');
+    expect((page.parent as { postMessage: unknown }).postMessage).toHaveBeenCalledWith({ type: 'WEBOS_NAVIGATE', url: 'https://e.com/next' }, '*');
   });
 });

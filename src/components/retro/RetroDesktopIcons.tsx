@@ -64,7 +64,7 @@ export const RetroDesktopIcons: React.FC = () => {
           </span>
         </button>
 
-        {/* Dash's Journal */}
+        {/* Durin's Journal */}
         <button
           type="button"
           onDoubleClick={() => openWindow('text-editor', 'journal')}
@@ -92,7 +92,7 @@ export const RetroDesktopIcons: React.FC = () => {
             </svg>
           </div>
           <span className="text-[11px] font-mono font-bold text-white drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)] tracking-wide mt-1 text-center truncate max-w-full">
-            Dash's Journal
+            Durin's Journal
           </span>
         </button>
 
