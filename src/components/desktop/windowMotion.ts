@@ -1,4 +1,5 @@
 import type { WindowPosition } from '@/features/desktop/types';
+import { prefersReducedMotion } from '@/utils/reducedMotion';
 
 const SMALL = 0.12;
 const OPEN_MS = 220;
@@ -10,7 +11,7 @@ const EASE_IN = 'cubic-bezier(0.5, 0, 0.9, 0.4)';
 type Rect = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
 
 function animate(element: HTMLElement, keyframes: Keyframe[], options: KeyframeAnimationOptions, onDone?: () => void): () => void {
-  const prefersLess = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const prefersLess = prefersReducedMotion();
   if (prefersLess || typeof element.animate !== 'function') {
     onDone?.();
     return () => undefined;

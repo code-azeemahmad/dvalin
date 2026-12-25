@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { prefersReducedMotion } from '@/utils/reducedMotion';
 
 const BARS = 32;
 const BLOCKS = 8;
@@ -52,7 +53,7 @@ export const Visualizer: React.FC<VisualizerProps> = ({ isPlaying, getAnalyser }
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const prefersLess = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const prefersLess = prefersReducedMotion();
     if (!isPlaying || prefersLess) {
       draw(canvas, SILENCE);
       return;

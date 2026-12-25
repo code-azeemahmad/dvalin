@@ -155,6 +155,7 @@ const RUNNING_ICONS: Record<string, PixelIconName> = {
   calculator: 'calculator',
   'control-panel': 'sliders',
   about: 'info',
+  claude: 'crab',
 };
 
 /** Durin's welcome messages, until Messages has been opened. */

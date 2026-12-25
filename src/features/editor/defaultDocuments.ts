@@ -33,6 +33,8 @@ WHAT YOU CAN DO
 - Music Player: pick one of six discs and press Play.
 - Calculator: use the keys or your keyboard, and click an earlier
   result to use it again.
+- Claude: type a word and a small crab builds it. Click the star to
+  let him out.
 - Messages: ask Durin how something works.
 - Terminal: type commands. Try these first:
       ls /      list the main folders
