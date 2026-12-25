@@ -143,9 +143,9 @@ export const EXPERIMENTS_CATALOG: ExperimentDefinition[] = [
       {
         id: 'proc3_step2',
         title: 'Verify Process Termination from Process Table',
-        instruction: 'Confirm that the terminated process was reaped and is no longer present in /proc.',
+        instruction: 'Start a process, terminate it, and confirm that it was reaped and is no longer present in /proc.',
         explanation: 'After wait reaps the terminated process, the kernel releases its task_struct, PID, and memory mappings.',
-        command: 'if [ ! -d "/proc/$PID" ]; then echo "Process successfully reaped from kernel process table."; else echo "Process still active"; fi',
+        command: 'sleep 30 & PID=$!; kill -15 $PID; wait $PID; if [ ! -d "/proc/$PID" ]; then echo "Process successfully reaped from kernel process table."; else echo "Process still active"; fi',
         expectedObservation: 'Process successfully reaped confirmation.',
         validationRule: { type: 'contains', value: 'Process successfully reaped' },
       },
@@ -803,8 +803,8 @@ export const EXPERIMENTS_CATALOG: ExperimentDefinition[] = [
         instruction: 'Inspect the kernel command line parameters provided by the ISOLINUX bootloader.',
         explanation: '/proc/cmdline contains the exact boot options passed to the kernel when it was loaded into memory.',
         command: 'cat /proc/cmdline',
-        expectedObservation: 'Boot parameters (e.g. quiet, waitusb, etc.).',
-        validationRule: { type: 'contains', value: 'quiet' },
+        expectedObservation: 'Boot parameters, such as loglevel=3.',
+        validationRule: { type: 'contains', value: 'loglevel=' },
       },
     ],
     questions: [

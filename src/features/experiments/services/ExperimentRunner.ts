@@ -5,6 +5,10 @@ import {
 } from '../types/ExperimentTypes';
 import { ExperimentSafety } from './ExperimentSafety';
 import { EmulatorManager } from '@/features/emulator/EmulatorManager';
+import { CommandTimeoutError } from '@/features/emulator/serial/GuestCommandRunner';
+
+/** The code the Unix `timeout` command uses. */
+const TIMEOUT_EXIT_CODE = 124;
 
 /**
  * Runner service coordinating execution of experiment steps against the live Linux guest
@@ -66,18 +70,18 @@ export class ExperimentRunner {
 
     this.isRunning = true;
     try {
-      const nonce = Math.random().toString(36).substring(2, 8);
-      const wrappedCmd = ExperimentSafety.wrapCommandForExecution(
-        step.command,
-        experiment.id,
-        step.id,
-        nonce
+      const safety = ExperimentSafety.validateCommand(step.command);
+      if (!safety.isSafe) throw new Error(safety.reason);
+
+      const { output, exitCode } = await manager.runGuestCommand(
+        ExperimentSafety.wrapCommandForExecution(step.command, experiment.id),
+        timeoutMs
       );
-
-      const startMarker = `___START_${step.id}_${nonce}___`;
-      const endMarker = `___END_${step.id}_${nonce}___`;
-
-      const result = await this.dispatchCommandToGuest(manager, wrappedCmd, startMarker, endMarker, timeoutMs);
+      const result = {
+        stdout: ExperimentSafety.sanitizeOutput(output),
+        stderr: exitCode !== 0 ? `Process exited with code ${exitCode}` : '',
+        exitCode,
+      };
       const durationMs = Date.now() - startTime;
 
       // Validate output
@@ -94,16 +98,17 @@ export class ExperimentRunner {
         validationMessage: validation.message,
         isSimulation: false,
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Execution error.';
       return {
         stepId: step.id,
         command: step.command,
         stdout: '',
-        stderr: err?.message || 'Execution error or timeout.',
-        exitCode: 124,
+        stderr: message,
+        exitCode: err instanceof CommandTimeoutError ? TIMEOUT_EXIT_CODE : 1,
         durationMs: Date.now() - startTime,
         passed: false,
-        validationMessage: `Execution failed: ${err?.message || 'Timeout'}`,
+        validationMessage: `Execution failed: ${message}`,
         isSimulation: false,
       };
     } finally {
@@ -118,83 +123,8 @@ export class ExperimentRunner {
     const manager = EmulatorManager.getInstance();
     if (manager.getStatus() !== 'running') return;
 
-    const cleanupCmd = ExperimentSafety.buildCleanupCommand(
-      experiment.id,
-      experiment.cleanupCommand
-    );
-
-    try {
-      manager.sendText(cleanupCmd + '\n');
-    } catch {
-      // Ignore cleanup dispatch failures
-    }
-  }
-
-  private async dispatchCommandToGuest(
-    manager: EmulatorManager,
-    wrappedCmd: string,
-    startMarker: string,
-    endMarker: string,
-    timeoutMs: number
-  ): Promise<{ stdout: string; stderr: string; exitCode: number }> {
-    return new Promise((resolve, reject) => {
-      let accumulatedOutput = '';
-      let timer: any = null;
-
-      const unsubSerial = manager.onSerial((char) => {
-        accumulatedOutput += char;
-        if (accumulatedOutput.includes(endMarker)) {
-          cleanup();
-          const parsed = this.parseMarkedOutput(accumulatedOutput, startMarker, endMarker);
-          resolve(parsed);
-        }
-      });
-
-      const cleanup = () => {
-        if (timer) clearTimeout(timer);
-        unsubSerial();
-      };
-
-      timer = setTimeout(() => {
-        cleanup();
-        reject(new Error(`Command timed out after ${timeoutMs / 1000} seconds.`));
-      }, timeoutMs);
-
-      // Dispatch to guest keyboard stream
-      manager.sendText(wrappedCmd + '\n');
-    });
-  }
-
-  private parseMarkedOutput(
-    raw: string,
-    startMarker: string,
-    endMarker: string
-  ): { stdout: string; stderr: string; exitCode: number } {
-    const startIndex = raw.indexOf(startMarker);
-    const endIndex = raw.indexOf(endMarker);
-
-    let stdout = '';
-    let exitCode = 0;
-
-    if (startIndex !== -1 && endIndex !== -1) {
-      const extracted = raw.slice(startIndex + startMarker.length, endIndex);
-      stdout = ExperimentSafety.sanitizeOutput(extracted);
-
-      // Check for exit code token: "___END_id___:<exitCode>"
-      const exitSuffix = raw.slice(endIndex + endMarker.length);
-      const codeMatch = exitSuffix.match(/^:(\d+)/);
-      if (codeMatch) {
-        exitCode = parseInt(codeMatch[1], 10);
-      }
-    } else {
-      stdout = ExperimentSafety.sanitizeOutput(raw);
-    }
-
-    return {
-      stdout,
-      stderr: exitCode !== 0 ? `Process exited with code ${exitCode}` : '',
-      exitCode,
-    };
+    const cleanupCmd = ExperimentSafety.buildCleanupCommand(experiment.id, experiment.cleanupCommand);
+    await manager.runGuestCommand(cleanupCmd);
   }
 
   private validateStepOutput(

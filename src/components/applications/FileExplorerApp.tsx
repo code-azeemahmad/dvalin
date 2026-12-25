@@ -30,6 +30,8 @@ interface DirectoryMap {
   [path: string]: VirtualFile[];
 }
 
+const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
+
 const WALLPAPER_FILES: VirtualFile[] = [
   {
     name: 'blue_dragon_wallpaper_1920x1080_v3.webp',
@@ -381,7 +383,7 @@ export const FileExplorerApp: React.FC = () => {
               <div className="w-14 h-14 flex items-center justify-center mb-1 relative pointer-events-none select-none">
                 {item.type === 'folder' ? (
                   <Folder className="w-12 h-12 text-amber-400 drop-shadow" />
-                ) : item.ext === 'jpg' || item.ext === 'png' || item.ext === 'jpeg' ? (
+                ) : IMAGE_EXTENSIONS.includes(item.ext ?? '') ? (
                   <div className="w-14 h-14 rounded-lg overflow-hidden border border-slate-700 bg-slate-950 flex items-center justify-center shadow-md relative group-hover:border-sky-400 transition-all pointer-events-none select-none">
                     <img
                       src={resolveAssetPath(item.url || `/wallpapers/${encodeURIComponent(item.name)}`)}

@@ -44,6 +44,8 @@ export const ExperimentDetail: React.FC<ExperimentDetailProps> = ({
   onAnswerQuestion,
 }) => {
   const currentStep = experiment.steps[activeStepIndex];
+  // After a pass the view moves to the next step, while the finished step's output stays visible
+  const resultStepNumber = experiment.steps.findIndex((step) => step.id === stepResult?.stepId) + 1;
 
   return (
     <div className="flex-1 flex flex-col h-full bg-slate-950 text-slate-100 overflow-y-auto">
@@ -179,7 +181,9 @@ export const ExperimentDetail: React.FC<ExperimentDetailProps> = ({
               {stepResult && (
                 <div className="space-y-2 pt-2 border-t border-slate-800/80">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-300">Guest Output & Validation</span>
+                    <span className="font-semibold text-slate-300">
+                      Guest Output & Validation (Step {resultStepNumber})
+                    </span>
                     <div className="flex items-center space-x-2">
                       <span className="text-[10px] text-slate-500 font-mono">{stepResult.durationMs} ms</span>
                       {stepResult.passed ? (

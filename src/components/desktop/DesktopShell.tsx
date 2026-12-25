@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { WindowProvider, useWindowManager } from '@/features/desktop/WindowContext';
 import { useSettings } from '@/features/settings/useSettings';
+import { WindowState } from '@/features/desktop/types';
 import { WALLPAPER_OPTIONS } from '@/features/desktop/appRegistry';
 import { useEmulator } from '@/features/emulator/useEmulator';
 import { DesktopWindow } from './DesktopWindow';
@@ -9,7 +10,6 @@ import { UserSignInScreen } from '@/components/retro/UserSignInScreen';
 import { TopMenuBar } from '@/components/retro/TopMenuBar';
 import { RetroDesktopIcons } from '@/components/retro/RetroDesktopIcons';
 import { RetroDock } from '@/components/retro/RetroDock';
-import { EmulatorDisplay } from '@/components/EmulatorDisplay/EmulatorDisplay';
 
 // Applications
 import { TerminalApp } from '@/components/applications/TerminalApp';
@@ -67,28 +67,26 @@ const resolveWallpaperStyle = (wallpaper: string): React.CSSProperties | undefin
 const DesktopContent: React.FC = () => {
   const { windows } = useWindowManager();
   const { settings } = useSettings();
-  const { status, bootWithSnapshotFastResume } = useEmulator();
+  const { bootWithSnapshotFastResume } = useEmulator();
 
   // Screen state machine: booting -> signin -> desktop
   const [screenState, setScreenState] = useState<'booting' | 'signin' | 'desktop'>('booting');
 
   // Fast resume emulator from snapshot or boot during booting screen so guest Linux is warmed up and ready
+  // Only once: a VM the user shuts down later must stay off
+  const hasStartedRef = useRef<boolean>(false);
   useEffect(() => {
-    if (status === 'idle') {
-      try {
-        bootWithSnapshotFastResume();
-      } catch (err) {
-        console.warn('Initial background boot dispatch error:', err);
-      }
-    }
-  }, [status, bootWithSnapshotFastResume]);
+    if (hasStartedRef.current) return;
+    hasStartedRef.current = true;
+    void bootWithSnapshotFastResume();
+  }, [bootWithSnapshotFastResume]);
 
-  const renderAppContent = (appId: string) => {
+  const renderAppContent = ({ appId, document }: WindowState) => {
     switch (appId) {
       case 'terminal':
         return <TerminalApp />;
       case 'text-editor':
-        return <TextEditorApp />;
+        return <TextEditorApp document={document} />;
       case 'file-explorer':
         return <FileExplorerApp />;
       case 'calculator':
@@ -166,10 +164,10 @@ const DesktopContent: React.FC = () => {
 
             {/* Application Windows Layer */}
             {windows
-              .filter((win) => win.appId !== 'linux-desktop' && win.isOpen)
+              .filter((win) => win.isOpen)
               .map((win) => (
                 <DesktopWindow key={win.id} windowState={win}>
-                  {renderAppContent(win.appId)}
+                  {renderAppContent(win)}
                 </DesktopWindow>
               ))}
           </main>
@@ -178,22 +176,6 @@ const DesktopContent: React.FC = () => {
           <RetroDock />
         </div>
       )}
-
-      {/* Permanent hidden v86 screen container: ensures WebAssembly VM stays mounted without interrupting emulator lifecycle */}
-      <div
-        style={{
-          position: 'absolute',
-          width: 1,
-          height: 1,
-          opacity: 0,
-          pointerEvents: 'none',
-          overflow: 'hidden',
-          zIndex: -100,
-        }}
-        aria-hidden="true"
-      >
-        <EmulatorDisplay status={status} width={640} height={400} />
-      </div>
     </div>
   );
 };

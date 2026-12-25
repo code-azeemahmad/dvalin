@@ -104,10 +104,6 @@ export const MySocialsModal: React.FC<MySocialsModalProps> = ({ isOpen, onClose 
               href={item.url}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={(e) => {
-                e.stopPropagation();
-                window.open(item.url, '_blank', 'noopener,noreferrer');
-              }}
               className="group flex flex-col items-center cursor-pointer transition-transform duration-150 hover:-translate-y-1.5 hover:scale-105 active:scale-95 focus:outline-none pointer-events-auto"
             >
               <div className="w-12 h-12 sm:w-13 sm:h-13 rounded-xl overflow-hidden shadow-lg border border-black/40 bg-black/20 flex items-center justify-center transition-shadow group-hover:shadow-sky-500/30">

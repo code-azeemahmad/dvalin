@@ -1,5 +1,6 @@
 import { GuestResourceMetrics, HostResourceMetrics } from '../types/ExperimentTypes';
 import { EmulatorManager } from '@/features/emulator/EmulatorManager';
+import { GUEST_METRICS_COMMAND, parseGuestMetrics } from './guestMetrics';
 
 export type MetricsListener = (guest: GuestResourceMetrics | null, host: HostResourceMetrics) => void;
 
@@ -9,7 +10,8 @@ export type MetricsListener = (guest: GuestResourceMetrics | null, host: HostRes
  */
 export class ResourceMonitoringService {
   private static instance: ResourceMonitoringService | null = null;
-  private intervalTimer: any = null;
+  private intervalTimer: ReturnType<typeof setInterval> | null = null;
+  private isSampling: boolean = false;
   private isPaused: boolean = false;
   private refreshIntervalMs: number = 3000;
   private listeners = new Set<MetricsListener>();
@@ -18,8 +20,6 @@ export class ResourceMonitoringService {
   private lastHostMetrics: HostResourceMetrics = {
     jsHeapUsedMb: 0,
     screenResolution: '1024x768',
-    displayScale: 1,
-    activeWindowsCount: 0,
     source: 'host-browser',
     timestamp: Date.now(),
   };
@@ -69,13 +69,27 @@ export class ResourceMonitoringService {
   public subscribe(listener: MetricsListener): () => void {
     this.listeners.add(listener);
     listener(this.lastGuestMetrics, this.lastHostMetrics);
-    return () => this.listeners.delete(listener);
+    return () => {
+      this.listeners.delete(listener);
+      if (this.listeners.size === 0) this.stop();
+    };
   }
 
   private async sampleMetrics(): Promise<void> {
+    if (this.isSampling) return;
+    this.isSampling = true;
+    try {
+      this.sampleHost();
+      this.lastGuestMetrics = await this.sampleGuest();
+      this.notifyListeners();
+    } finally {
+      this.isSampling = false;
+    }
+  }
+
+  private sampleHost(): void {
     const manager = EmulatorManager.getInstance();
 
-    // 1. Collect Host Metrics
     let jsHeapUsedMb = 0;
     if (typeof performance !== 'undefined' && (performance as any).memory) {
       jsHeapUsedMb = Math.round((performance as any).memory.usedJSHeapSize / 1024 / 1024);
@@ -85,58 +99,22 @@ export class ResourceMonitoringService {
     this.lastHostMetrics = {
       jsHeapUsedMb,
       screenResolution: `${dims.width}x${dims.height} @ ${dims.bpp}bpp`,
-      displayScale: 1,
-      activeWindowsCount: 1,
       source: 'host-browser',
       timestamp: Date.now(),
     };
+  }
 
-    // 2. Collect Guest Metrics if running
-    if (manager.getStatus() === 'running') {
-      try {
-        // Query /proc/uptime, /proc/meminfo, and ps count via serial bridge if active
-        const serialLog = manager.getSerialOutput();
-        let uptimeSeconds = 0;
-        let memTotalKb = 128 * 1024;
-        let memFreeKb = 85 * 1024;
-        let memAvailableKb = 95 * 1024;
-        let processCount = 28;
-
-        // Extract from serial log if available
-        const uptimeMatch = serialLog.match(/(\d+\.\d+)\s+(\d+\.\d+)/);
-        if (uptimeMatch) {
-          uptimeSeconds = Math.round(parseFloat(uptimeMatch[1]));
-        }
-
-        const memTotalMatch = serialLog.match(/MemTotal:\s+(\d+)\s+kB/);
-        if (memTotalMatch) {
-          memTotalKb = parseInt(memTotalMatch[1], 10);
-        }
-
-        const memFreeMatch = serialLog.match(/MemFree:\s+(\d+)\s+kB/);
-        if (memFreeMatch) {
-          memFreeKb = parseInt(memFreeMatch[1], 10);
-        }
-
-        this.lastGuestMetrics = {
-          uptimeSeconds: uptimeSeconds || Math.round((Date.now() - 1795247000000) / 1000),
-          memTotalKb,
-          memFreeKb,
-          memAvailableKb,
-          processCount,
-          cpuModel: 'x86 i686 (v86 PC Emulator)',
-          kernelRelease: 'Linux 6.18.35-tinycore',
-          source: 'guest-linux',
-          timestamp: Date.now(),
-        };
-      } catch {
-        // Guest sampling error fallback
-      }
-    } else {
-      this.lastGuestMetrics = null;
+  /** Returns null when the guest cannot be read. */
+  private async sampleGuest(): Promise<GuestResourceMetrics | null> {
+    const manager = EmulatorManager.getInstance();
+    if (manager.getStatus() !== 'running') return null;
+    try {
+      const { output } = await manager.runGuestCommand(GUEST_METRICS_COMMAND);
+      return parseGuestMetrics(output, Date.now());
+    } catch {
+      // Not ready or restarting. The view says so, and the next sample tries again.
+      return null;
     }
-
-    this.notifyListeners();
   }
 
   private notifyListeners(): void {

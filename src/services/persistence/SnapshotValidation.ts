@@ -1,4 +1,5 @@
 import { EmulatorConfig } from '@/features/emulator/types';
+import { GUEST_BOOT_VERSION } from '@/features/emulator/boot/guestBootImage';
 
 /**
  * Computes a deterministic canonical hardware configuration hash.
@@ -12,6 +13,9 @@ export function computeHardwareConfigHash(config: Partial<EmulatorConfig>): stri
     `vga_bios:${config.vgaBiosUrl ?? '/bios/vgabios.bin'}`,
     `wasm:${config.wasmPath ?? '/wasm/v86.wasm'}`,
     `acpi:${config.acpi ?? false}`,
+    `cdrom:${config.cdromUrl ?? 'none'}`,
+    `hda:${config.hdaUrl ?? 'none'}`,
+    `boot:${GUEST_BOOT_VERSION}`,
   ];
   return canonicalParts.join('|');
 }

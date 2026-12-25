@@ -1,12 +1,14 @@
 import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
 import { WindowState } from './types';
 import { APP_REGISTRY } from './appRegistry';
+import { fitToArea, getDesktopArea } from './desktopArea';
+import { getDisplayScale } from '@/features/settings/useSettings';
 import { EmulatorManager } from '@/features/emulator/EmulatorManager';
 
 interface WindowContextType {
   windows: WindowState[];
   activeWindowId: string | null;
-  openWindow: (appId: string) => string;
+  openWindow: (appId: string, documentId?: string) => string;
   closeWindow: (id: string) => void;
   minimizeWindow: (id: string) => void;
   maximizeWindow: (id: string) => void;
@@ -19,10 +21,8 @@ interface WindowContextType {
 
 const WindowContext = createContext<WindowContextType | null>(null);
 
-const TASKBAR_HEIGHT = 48;
-
 export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Pre-seed linux-desktop window so its DOM container is permanently mounted
+  // The Linux desktop always has a window entry, closed until the user opens it
   const [windows, setWindows] = useState<WindowState[]>(() => {
     const desktopApp = APP_REGISTRY['linux-desktop'];
     return [
@@ -31,19 +31,19 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         appId: 'linux-desktop',
         title: desktopApp.title,
         iconName: desktopApp.iconName,
-        isOpen: true,
+        isOpen: false,
         isMinimized: false,
         isMaximized: false,
         position: desktopApp.defaultPosition || { x: 30, y: 20 },
         size: desktopApp.defaultSize,
         minSize: { width: 640, height: 480 },
         zIndex: 10,
-        isFocused: true,
+        isFocused: false,
       },
     ];
   });
 
-  const [activeWindowId, setActiveWindowId] = useState<string | null>('win-linux-desktop');
+  const [activeWindowId, setActiveWindowId] = useState<string | null>(null);
   const zIndexCounter = useRef<number>(20);
 
   const focusWindow = useCallback((id: string) => {
@@ -67,12 +67,14 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   const openWindow = useCallback(
-    (appId: string): string => {
+    (appId: string, documentId?: string): string => {
       const app = APP_REGISTRY[appId];
       if (!app) {
         console.warn(`App ID "${appId}" not found in APP_REGISTRY`);
         return '';
       }
+
+      const area = getDesktopArea(getDisplayScale());
 
       // If this is a guest application, ensure the Linux Desktop window is focused and dispatch the guest command
       if (app.target === 'guest') {
@@ -83,6 +85,7 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               if (win.id === desktopWindow.id) {
                 return {
                   ...win,
+                  ...(win.isOpen ? {} : fitToArea(win.position, win.size, area)),
                   isOpen: true,
                   isMinimized: false,
                   isFocused: true,
@@ -108,6 +111,8 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             if (win.id === existing.id) {
               return {
                 ...win,
+                ...(win.isOpen ? {} : fitToArea(win.position, win.size, area)),
+                ...(documentId ? { document: { id: documentId } } : {}),
                 isOpen: true,
                 isMinimized: false,
                 isFocused: true,
@@ -138,8 +143,8 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isOpen: true,
         isMinimized: false,
         isMaximized: false,
-        position: { x: posX, y: posY },
-        size: app.defaultSize,
+        ...fitToArea({ x: posX, y: posY }, app.defaultSize, area),
+        ...(documentId ? { document: { id: documentId } } : {}),
         minSize: { width: 400, height: 300 },
         zIndex: newZ,
         isFocused: true,
@@ -160,7 +165,6 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setWindows((prev) =>
       prev.map((win) => {
         if (win.id === id) {
-          // Keep linux-desktop in list but closed so its DOM node persists
           return { ...win, isOpen: false, isFocused: false };
         }
         return win;
@@ -182,8 +186,7 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   const maximizeWindow = useCallback((id: string) => {
-    const vpW = typeof window !== 'undefined' ? window.innerWidth : 1280;
-    const vpH = typeof window !== 'undefined' ? window.innerHeight - TASKBAR_HEIGHT : 720;
+    const area = getDesktopArea(getDisplayScale());
 
     setWindows((prev) =>
       prev.map((win) => {
@@ -197,7 +200,7 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             prevPosition: { ...win.position },
             prevSize: { ...win.size },
             position: { x: 0, y: 0 },
-            size: { width: vpW, height: vpH },
+            size: area,
           };
         }
         return win.isFocused ? { ...win, isFocused: false } : win;
@@ -229,12 +232,11 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   const moveWindow = useCallback((id: string, x: number, y: number) => {
-    const vpW = typeof window !== 'undefined' ? window.innerWidth : 1280;
-    const vpH = typeof window !== 'undefined' ? window.innerHeight - TASKBAR_HEIGHT : 720;
+    const area = getDesktopArea(getDisplayScale());
 
     // Viewport clamping
-    const clampedY = Math.max(0, Math.min(y, vpH - 40));
-    const clampedX = Math.max(-200, Math.min(x, vpW - 100));
+    const clampedY = Math.max(0, Math.min(y, area.height - 40));
+    const clampedX = Math.max(-200, Math.min(x, area.width - 100));
 
     setWindows((prev) =>
       prev.map((win) => {

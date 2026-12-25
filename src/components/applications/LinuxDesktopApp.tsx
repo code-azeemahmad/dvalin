@@ -15,6 +15,11 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 
+function getConfiguredEdition(): GuestEditionKey {
+  const { cdromUrl } = EmulatorManager.getInstance().getConfig();
+  return cdromUrl === GUEST_EDITIONS.core.cdromUrl ? 'core' : 'tinycore';
+}
+
 export const LinuxDesktopApp: React.FC = () => {
   const {
     status,
@@ -28,7 +33,7 @@ export const LinuxDesktopApp: React.FC = () => {
     goFullscreen,
   } = useEmulator();
 
-  const [selectedEdition, setSelectedEdition] = React.useState<GuestEditionKey>('tinycore');
+  const [selectedEdition, setSelectedEdition] = React.useState<GuestEditionKey>(getConfiguredEdition);
 
   const handleStart = (edition: GuestEditionKey) => {
     const editionConfig = GUEST_EDITIONS[edition];

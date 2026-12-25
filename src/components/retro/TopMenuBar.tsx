@@ -127,6 +127,26 @@ export const TopMenuBar: React.FC = () => {
               >
                 Open File Explorer
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  openWindow('linux-desktop');
+                  setActiveMenu(null);
+                }}
+                className="w-full text-left px-3.5 py-2 hover:bg-sky-600 hover:text-white text-[13px] font-mono cursor-pointer"
+              >
+                Open Linux Desktop
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  openWindow('os-lab');
+                  setActiveMenu(null);
+                }}
+                className="w-full text-left px-3.5 py-2 hover:bg-sky-600 hover:text-white text-[13px] font-mono cursor-pointer"
+              >
+                Open OS Lab
+              </button>
             </div>
           )}
         </div>

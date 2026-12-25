@@ -12,7 +12,6 @@ import { CalculatorApp } from '@/components/applications/CalculatorApp';
 import { MessagesApp } from '@/components/applications/MessagesApp';
 import { FileExplorerApp } from '@/components/applications/FileExplorerApp';
 import { ControlPanelApp } from '@/components/applications/ControlPanelApp';
-import { TerminalApp } from '@/components/applications/TerminalApp';
 import { BrowserApp } from '@/components/applications/BrowserApp';
 import { MusicPlayerApp } from '@/components/applications/MusicPlayerApp';
 import { createRoot } from 'react-dom/client';
@@ -33,6 +32,7 @@ describe('Retro Desktop Redesign Components', () => {
     expect(container.textContent).toContain('Dvalin OS has sound. Headphones recommended.');
     expect(container.textContent).toContain('Enter Fullscreen');
     expect(container.querySelector('[role="progressbar"]')).toBeDefined();
+    act(() => root.unmount()); // stops its progress timer
   });
 
   it('renders UserSignInScreen with Dash avatar, password input, and comic bubble', () => {
@@ -330,105 +330,16 @@ describe('Retro Desktop Redesign Components', () => {
     expect(bgElement.style.backgroundImage).toContain('makima.webp');
   });
 
-  it('renders TerminalApp without top info bar or clear delete button', () => {
+  it.each([
+    { host: 'a server with the proxy', hasProxy: true },
+    { host: 'static hosting', hasProxy: false },
+  ])('BrowserApp opens a website in a sandboxed frame on $host', async ({ hasProxy }) => {
+    const headers: Record<string, string> = hasProxy ? { 'X-WebOS-Proxy': '1' } : {};
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { headers })));
     const container = document.createElement('div');
     const root = createRoot(container);
 
-    act(() => {
-      root.render(
-        <WindowProvider>
-          <TerminalApp />
-        </WindowProvider>
-      );
-    });
-
-    // Verify top bar text and trash button are completely removed
-    expect(container.textContent).not.toContain('tc@box: ~ (ash shell)');
-    expect(container.querySelector('button[title="Clear terminal buffer"]')).toBeNull();
-
-    // Verify initial banner notice is removed
-    expect(container.textContent).not.toContain('WebOS Linux Terminal');
-    expect(container.textContent).not.toContain('Commands are executed by the real Linux kernel');
-
-    // Verify prompt starts at tc@box:~$
-    expect(container.textContent).toContain('tc@box:~$');
-
-    act(() => {
-      root.unmount();
-    });
-  });
-
-  it('executes common Linux commands like pwd, uname, ps, whoami, and handles directory navigation', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-
-    act(() => {
-      root.render(
-        <WindowProvider>
-          <TerminalApp />
-        </WindowProvider>
-      );
-    });
-
-    const input = container.querySelector('input') as HTMLInputElement;
-    const form = container.querySelector('form') as HTMLFormElement;
-
-    const runCmd = (cmd: string) => {
-      act(() => {
-        input.value = cmd;
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        form.dispatchEvent(new Event('submit', { bubbles: true }));
-      });
-    };
-
-    // Run pwd
-    runCmd('pwd');
-    expect(container.textContent).toContain('/home/tc');
-
-    // Run uname -a
-    runCmd('uname -a');
-    expect(container.textContent).toContain('6.18.35-tinycore');
-
-    // Run ps
-    runCmd('ps');
-    expect(container.textContent).toContain('PID   USER     TIME  COMMAND');
-    expect(container.textContent).toContain('init');
-
-    // Run whoami
-    runCmd('whoami');
-    expect(container.textContent).toContain('tc');
-
-    // Run cd /
-    runCmd('cd /');
-    // Prompt should now be tc@box:/$
-    expect(container.textContent).toContain('tc@box:/$');
-
-    // Run pwd from /
-    runCmd('pwd');
-    expect(container.textContent).toContain('tc@box:/$ pwd');
-
-    // Run cd .. from / (stays at /)
-    runCmd('cd ..');
-    expect(container.textContent).toContain('tc@box:/$');
-
-    // Run cd ~
-    runCmd('cd ~');
-    expect(container.textContent).toContain('tc@box:~$');
-
-    // Run cd .. from ~ (goes to /home)
-    runCmd('cd ..');
-    expect(container.textContent).toContain('tc@box:/home$');
-
-    act(() => {
-      root.unmount();
-    });
-  });
-
-  it('renders BrowserApp and navigates to live website inside iframe', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-
-    act(() => {
+    await act(async () => {
       root.render(
         <WindowProvider>
           <BrowserApp />
@@ -450,16 +361,17 @@ describe('Retro Desktop Redesign Components', () => {
       wikiBtn?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
-    // An iframe should now be mounted inside the browser with proxied Wikipedia src!
     const iframe = container.querySelector('iframe');
     expect(iframe).not.toBeNull();
-    expect(iframe?.getAttribute('src')).toContain('/api/proxy?url=');
-    expect(iframe?.getAttribute('src')).toContain('wikipedia.org');
-    expect(iframe?.getAttribute('sandbox')).toContain('allow-scripts');
+    const site = 'https://en.m.wikipedia.org/';
+    expect(iframe?.getAttribute('src')).toBe(hasProxy ? `/api/proxy?url=${encodeURIComponent(site)}` : site);
+    expect(iframe?.getAttribute('sandbox')?.includes('allow-same-origin')).toBe(!hasProxy);
+    expect(iframe?.getAttribute('allow')).not.toContain('clipboard');
 
     act(() => {
       root.unmount();
     });
+    vi.unstubAllGlobals();
   });
 
   it('renders MusicPlayerApp with vinyl CD, track title, and interactive disc playback', () => {

@@ -8,7 +8,6 @@
 [![v86](https://img.shields.io/badge/v86-WASM%20x86%20Emulator-orange.svg)](https://github.com/copy/v86)
 [![Linux Kernel](https://img.shields.io/badge/Linux%20Kernel-6.18.35--tinycore-lightgrey.svg)](http://tinycorelinux.net/)
 [![Tiny Core Linux](https://img.shields.io/badge/Guest%20OS-Tiny%20Core%2017.1-blueviolet.svg)](http://tinycorelinux.net/)
-[![Tests](https://img.shields.io/badge/Vitest-86%2F86%20Passed-brightgreen.svg)](https://vitest.dev/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](file:///home/ubuntu/projects/webos/README.md)
 
 **Dvalin OS** (designed and built by **Azeem Ahmad**) is a browser-hosted operating system that runs a **genuine 32-bit x86 Linux guest** inside the [v86](https://github.com/copy/v86) PC emulator (WebAssembly), presented through an authentic, retro-futuristic React desktop environment.
@@ -39,13 +38,13 @@
 - **Genuine x86 Virtual Machine (WebAssembly):** Complete 32-bit PC hardware emulation powered by v86 with 128 MB emulated RAM, Bochs/Cirrus VGA, keyboard, PS/2 mouse, SeaBIOS 128 KB, and VGABIOS 36 KB.
 - **Real Linux Guest (Tiny Core 17.1):** Boots Tiny Core Linux (i686) running Linux kernel 6.18.35 with full BusyBox command support and genuine process scheduling, memory allocation, and virtual filesystem.
 - **Three-Stage Desktop Lifecycle:**
-  1. **Animated Booting Screen:** BIOS POST, hardware enumeration, kernel loading progress, and fullscreen shortcut.
+  1. **Animated Booting Screen:** A decorative intro with a fullscreen shortcut. Its progress text is not the real boot status; Linux boots in the background and the Terminal shows its actual state.
   2. **User Sign-In Screen:** Aesthetic login card with avatar artwork, password prompt, and smooth transition.
   3. **Retro GUI Desktop:** Full desktop shell with draggable, resizable, minimizable windows, top menu bar, and centered glassmorphism dock.
-- **Real-Time Linux Terminal Bridge:** Direct bidirectional serial stream connection (`/dev/ttyS0`) to Tiny Core Linux with command history, auto-scroll, and clean `tc@box:~$` prompt.
-- **Interactive File Explorer & Wallpaper Engine:** Browse virtual filesystem hierarchies (`/home/tc`, `/wallpapers`, documents, notes) and instantly set high-definition wallpapers with a single double-click.
-- **Sandboxed Web Surfing:** Built-in web browser with instant search engine integration (DuckDuckGo, FrogFind, Wikipedia, Hacker News, Tiny Core) backed by a local proxy middleware that handles CORS and strips frame-blocking headers, complete with SSRF protection.
-- **Persistent State Snapshots:** Instant cold resume via memory snapshots stored in browser IndexedDB (`webos_persistence_db`) with SHA-256 integrity validation.
+- **Real Linux Terminal:** An xterm.js screen connected to a real login shell on the guest's first serial port (`/dev/ttyS0`). The guest itself provides the prompt, command history, Tab completion, job control and full-screen programs such as `vi` and `top`.
+- **Interactive File Explorer & Wallpaper Engine:** Browse built-in sample folders and instantly set high-definition wallpapers with a single double-click.
+- **Sandboxed Web Surfing:** Built-in web browser with instant search engine integration (DuckDuckGo, FrogFind, Wikipedia, Hacker News, Tiny Core) backed by a proxy that is part of the Vite dev and preview servers. A static deployment has no proxy, so there the browser opens sites directly and sites that refuse to be framed stay blank.
+- **Persistent State Snapshots:** Resume via memory snapshots stored in browser IndexedDB (`webos_persistence_db`) with SHA-256 integrity validation.
 - **Interactive OS Laboratory:** 20 guided operating systems experiments across 7 categories (Processes, Memory, Filesystem, Permissions, Shell, Kernel, and Devices) with automated live step runners and interactive quizzes.
 
 ---
@@ -78,7 +77,7 @@ WebOS guides the user through an authentic operating system startup and desktop 
 |  [Desktop Icons]                [Active Application Windows]                            |
 |  - Linux Terminal               - Draggable, resizable, minimizable, maximizable        |
 |  - File Explorer                - High-resolution X11 guest framebuffer (1024x768)     |
-|  - Web Browser                  - Real-time Linux terminal bridge                       |
+|  - Web Browser                  - Real Linux terminal (xterm.js)                        |
 |  - Text Editor                                                                          |
 |  - Control Panel                [Floating Retro Dock]                                   |
 |  - OS Experiments               - Quick launch bar with running state indicators        |
@@ -131,7 +130,7 @@ The architecture maintains a strict, verifiable separation of concerns between t
 | :--- | :--- | :--- |
 | **Host UI** | [DesktopShell.tsx](file:///home/ubuntu/projects/webos/src/components/desktop/DesktopShell.tsx) | Renders desktop windows, top bar, dock, settings, and handles user interactions. |
 | **Host Storage** | [SnapshotStorage.ts](file:///home/ubuntu/projects/webos/src/services/persistence/SnapshotStorage.ts) | Saves and verifies VM memory snapshots into IndexedDB. |
-| **Proxy Gateway** | [vite.config.ts](file:///home/ubuntu/projects/webos/vite.config.ts) | Local SSRF-protected proxy middleware for iframe web browsing. |
+| **Proxy Gateway** | [server/](server/) | Proxy for the Browser app, used only by the Vite dev and preview servers. |
 | **Emulator** | [EmulatorManager.ts](file:///home/ubuntu/projects/webos/src/features/emulator/EmulatorManager.ts) | Manages v86 lifecycle, BIOS loading, WASM execution, and serial COM routing. |
 | **Guest Kernel** | Linux 6.18.35 | Schedules real threads, allocates virtual memory, handles system calls and interrupts. |
 | **Guest Userspace** | BusyBox ash | Interprets shell commands, manages files, executes scripts, and controls processes. |
@@ -143,15 +142,15 @@ The architecture maintains a strict, verifiable separation of concerns between t
 WebOS includes a suite of authentic desktop applications accessible via the desktop icons, top menu, and bottom dock:
 
 ### 1. Linux Terminal ([TerminalApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/TerminalApp.tsx))
-- Real-time bidirectional connection to the Linux guest's serial console (`/dev/ttyS0`).
-- True command prompt: `tc@box:~$`.
-- Supports standard Linux commands:
+- Every key goes to a real BusyBox `ash` shell on the guest's `/dev/ttyS0`, and every character shown comes from it. The app interprets no commands.
+- Any program in the guest works, for example:
   - Process inspection: `ps`, `top`, `kill`
   - Memory & telemetry: `free -m`, `cat /proc/meminfo`, `uptime`, `cat /proc/cpuinfo`
   - Navigation & filesystem: `pwd`, `cd`, `ls -la`, `mkdir`, `rm`, `cat`, `touch`
   - System identification: `uname -a`, `whoami`, `id`, `hostname`
-- Command history recall using `Up` and `Down` arrow keys.
-- Auto-scroll lock and instant keyboard focus.
+- Command history, line editing, Tab completion and `Ctrl+C` are handled by the guest shell.
+- The guest is told the window size, so `vi`, `top` and `less` fill the window. After a resize, a program that is already running may need a restart to use the new size.
+- OS Lab and the resource monitor use the second serial port (`/dev/ttyS1`), so they do not disturb what you type.
 
 ### 2. File Explorer ([FileExplorerApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/FileExplorerApp.tsx))
 - Hierarchical folder navigation (`/home/tc`, `/wallpapers`, `/home/tc/Documents`, `/home/tc/Journal`).
@@ -175,10 +174,12 @@ WebOS includes a suite of authentic desktop applications accessible via the desk
   - **Tiny Core Linux:** Official project site and documentation.
   - **wttr.in:** Real-time worldwide weather forecast.
   - **Wiby:** Curated search engine for lightweight, text-oriented websites.
-- **Proxy Middleware:** Routes external requests through `/api/proxy?url=...` to remove restrictive `X-Frame-Options` and `CSP: frame-ancestors` headers, enabling live webpage viewing inside the browser window.
-- **SSRF Hardening:** Strict host filtering that forbids access to private RFC 1918 subnets (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), loopbacks (`127.0.0.1`, `::1`, `localhost`), and cloud metadata IP addresses (`169.254.169.254`).
+- **Proxy (dev and preview servers only):** `/api/proxy?url=...` fetches a page without its frame-blocking headers. Proxied pages run in a sandbox with an isolated origin, so sites that need cookies or storage may not work.
+- **Static deployments:** there is no proxy; the app detects this and frames sites directly.
+- **SSRF protection:** only `http` and `https`; every resolved address and every redirect is checked, and private, loopback, link-local and reserved ranges (IPv4 and IPv6) are refused. Size and time are limited.
 
 ### 4. Tiny Core Linux GUI ([LinuxDesktopApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/LinuxDesktopApp.tsx))
+- Open it from the top bar: **File → Open Linux Desktop**. OS Lab is in the same menu.
 - Directly views the native Xvesa 1024x768 graphical display server running the FLWM window manager.
 - Keyboard and mouse forwarding directly to the x86 guest.
 - Capable of launching native guest X11 applications:
@@ -200,10 +201,13 @@ WebOS includes a suite of authentic desktop applications accessible via the desk
 ### 6. Control Panel & Settings ([ControlPanelApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/ControlPanelApp.tsx))
 - Customizable desktop wallpapers and gradient presets.
 - Real-time display scaling (75% to 125%).
-- Audio volume and sound toggle controls.
+- Volume and mute for the Music Player.
 - VM snapshot management (export, import, inspect, and delete IndexedDB snapshots).
 
 ### 7. Utility Suite
+
+These apps, like File Explorer, belong to the host page. They show built-in content and do not read or write files in the Linux guest.
+
 - **Text Editor ([TextEditorApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/TextEditorApp.tsx)):** Lightweight notepad for writing notes, journal entries, and shell scripts.
 - **Calculator ([CalculatorApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/CalculatorApp.tsx)):** Arithmetic calculator with tape history.
 - **Messages ([MessagesApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/MessagesApp.tsx)):** System communications and notifications log.
@@ -235,7 +239,7 @@ WebOS includes a suite of authentic desktop applications accessible via the desk
 
 ### 1. Prerequisites
 
-- **Node.js:** v18.x or v20.x LTS
+- **Node.js:** v20.x or newer. The live serial check (`test-serial-shell.mjs`) imports TypeScript directly and needs v22.18 or newer.
 - **npm:** v9+ or v10+
 - **Modern Browser:** Chrome, Edge, Firefox, or Safari with WebAssembly and `SharedArrayBuffer` support.
 
@@ -250,6 +254,10 @@ cd webos
 
 # Install dependencies cleanly
 npm ci
+
+# Download the Tiny Core Linux images (about 48 MB) and verify their checksums.
+# They are too large for the repository; without them Linux cannot start.
+npm run guest:fetch
 ```
 
 ### 3. Start Local Development Server
@@ -282,7 +290,7 @@ npm run preview
 WebOS maintains an automated verification test suite ensuring that window management, emulator lifecycle, persistence, and desktop interfaces work reliably.
 
 ```bash
-# Run all 86 unit and integration tests across 12 test suites
+# Run all unit and integration tests
 npm test -- --run
 
 # Run TypeScript compiler type-check
@@ -291,7 +299,11 @@ npx tsc --noEmit
 # Run production HTTP headers & asset verification
 node tests/e2e/test-production-server.mjs
 
-# Run live guest VM boot & serial channel verification
+# Check the real serial shells, snapshot restore and guest reboot (run one VM at a time)
+node tests/boot/test-serial-shell.mjs core
+node tests/boot/test-serial-shell.mjs tinycore
+
+# Run live guest VM boot verification
 node tests/boot/test-v86-boot.mjs
 
 # Run cold browser reload recovery test
@@ -303,8 +315,10 @@ node tests/boot/test-phase7-experiments.mjs
 
 ### Test Coverage Highlights
 
-- **Desktop Shell & Retro Flow ([retroDesktop.test.tsx](file:///home/ubuntu/projects/webos/tests/desktop/retroDesktop.test.tsx)):** 15 tests verifying the Booting screen, User Sign-In screen, Top Menu Bar clock, Retro Dock launching, File Explorer wallpaper setting, and Terminal commands.
-- **Emulator Manager ([EmulatorManager.test.ts](file:///home/ubuntu/projects/webos/tests/emulator/EmulatorManager.test.ts)):** 17 tests verifying configuration validation, boot lifecycle, state transitions, serial listeners, and ACPI shutdown.
+- **Desktop Shell & Retro Flow ([retroDesktop.test.tsx](file:///home/ubuntu/projects/webos/tests/desktop/retroDesktop.test.tsx)):** 15 tests verifying the Booting screen, User Sign-In screen, Top Menu Bar clock, Retro Dock launching, File Explorer wallpaper setting, and the Browser with and without a proxy.
+- **Terminal ([TerminalApp.test.tsx](tests/desktop/TerminalApp.test.tsx), [guestSerial.test.ts](tests/emulator/serial/guestSerial.test.ts)):** keys, output, sizing and honest states of the terminal, and the command runner used by OS Lab.
+- **Guest image and proxy ([guestBootImage.test.ts](tests/emulator/boot/guestBootImage.test.ts), [webProxy.test.ts](tests/server/webProxy.test.ts)):** the changed ISO files, and refused addresses, redirects and limits.
+- **Emulator Manager ([EmulatorManager.test.ts](file:///home/ubuntu/projects/webos/tests/emulator/EmulatorManager.test.ts)):** verifies configuration validation and state transitions; [EmulatorManager.vm.test.ts](tests/emulator/EmulatorManager.vm.test.ts) covers boot, restore, reboot and shutdown against a stand-in VM.
 - **Snapshot Storage ([SnapshotStorage.test.ts](file:///home/ubuntu/projects/webos/tests/persistence/SnapshotStorage.test.ts)):** 11 tests verifying IndexedDB snapshot creation, retrieval, deletion, schema migration, and SHA-256 checksum integrity.
 - **Window Management ([WindowContext.test.tsx](file:///home/ubuntu/projects/webos/tests/desktop/WindowContext.test.tsx)):** 5 tests verifying focus stacking, minimization, maximization, bounds constraint, and window closing.
 - **OS Experiments ([ExperimentSafety.test.ts](file:///home/ubuntu/projects/webos/tests/experiments/ExperimentSafety.test.ts)):** 26 tests verifying command safety filters, experiment registry catalog, runner progression, and quiz scoring.
@@ -313,7 +327,7 @@ node tests/boot/test-phase7-experiments.mjs
 
 ## Production Deployment
 
-WebOS compiles to a pure static frontend located in the `dist/` directory.
+WebOS compiles to a pure static frontend located in the `dist/` directory. Run `npm run guest:fetch` before `npm run build`, otherwise the site has no Linux image. The included GitHub Pages, Netlify and Docker configurations already do this; on other hosts, use `npm run guest:fetch && npm run build` as the build command.
 
 ### Mandatory Cross-Origin Isolation Headers
 
@@ -348,10 +362,8 @@ WebOS enforces a strict security perimeter between the guest virtual machine and
    - The Linux guest runs strictly within the client's browser WebAssembly sandbox.
    - The guest kernel cannot access host local storage, cookies, session credentials, or the host filesystem.
 2. **Server-Side Request Forgery (SSRF) Protection:**
-   - The built-in web browser proxy (`webProxyPlugin`) blocks access to private internal IP spaces:
-     - `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` (RFC 1918)
-     - `127.0.0.1`, `::1`, `localhost` (Loopback)
-     - `169.254.169.254` (Link-Local & Cloud Metadata Services)
+   - The dev-server proxy (`webProxyPlugin` in `server/`) resolves each host, refuses private, loopback, link-local (including cloud metadata) and reserved addresses, connects only to the address it checked, and repeats this for every redirect.
+   - The dev and preview servers listen on localhost only by default. The proxy is not meant to be exposed publicly.
 3. **Command Safety Verification:**
    - OS Lab experiment commands are checked against a strict safety filter preventing system corruption or unauthorized denial-of-service commands inside the guest environment.
 4. **Clean Codebase Hygiene:**
@@ -368,9 +380,11 @@ webos/
 │   ├── assets/
 │   │   ├── bios/                 # SeaBIOS & VGABIOS binary firmware
 │   │   ├── images/               # Booting, sign-in, and desktop reference artwork
-│   │   ├── linux/                # Tiny Core Linux 17.1 ISO image
+│   │   ├── linux/                # Tiny Core Linux 17.1 ISO images (npm run guest:fetch)
 │   │   └── v86/                  # v86 WebAssembly emulator runtime
 │   └── wallpapers/               # Desktop wallpaper library (Makima, Winter, Dragon...)
+├── scripts/                      # Guest image download with checksum verification
+├── server/                       # Browser proxy for the dev and preview servers
 ├── src/                          # Application source code
 │   ├── components/
 │   │   ├── applications/         # Desktop application views
@@ -378,7 +392,7 @@ webos/
 │   │   │   ├── ControlPanelApp.tsx # Display, wallpaper, audio & VM settings
 │   │   │   ├── FileExplorerApp.tsx # Hierarchical file manager & wallpaper picker
 │   │   │   ├── LinuxDesktopApp.tsx # Native Xvesa/FLWM 1024x768 display
-│   │   │   ├── TerminalApp.tsx   # Genuine Linux serial shell bridge
+│   │   │   ├── TerminalApp.tsx   # Terminal for the guest's serial shell
 │   │   │   ├── TextEditorApp.tsx # Plain text & script editor
 │   │   │   ├── CalculatorApp.tsx # Retro calculator
 │   │   │   ├── MessagesApp.tsx   # System notification hub
@@ -395,7 +409,7 @@ webos/
 │   │       └── RetroDesktopIcons.tsx # Quick-launch desktop icons
 │   ├── features/
 │   │   ├── desktop/              # Window context, window state & app registry
-│   │   ├── emulator/             # v86 EmulatorManager, hook & configuration
+│   │   ├── emulator/             # v86 EmulatorManager, guest boot image & serial ports
 │   │   ├── experiments/          # OS Lab catalog, runner, quizzes & safety
 │   │   └── settings/             # Reactive settings store (wallpapers, scale)
 │   ├── services/
@@ -417,7 +431,7 @@ webos/
 ├── package.json                  # Dependencies and execution scripts
 ├── tailwind.config.js            # Tailwind CSS configuration
 ├── tsconfig.json                 # TypeScript compiler configuration
-└── vite.config.ts                # Vite configuration with webProxyPlugin & SSRF filter
+└── vite.config.ts                # Vite configuration
 ```
 
 ---

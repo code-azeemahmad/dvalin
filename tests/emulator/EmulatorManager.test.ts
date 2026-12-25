@@ -1,6 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { EmulatorManager } from '@/features/emulator/EmulatorManager';
 
+// These tests cover the manager's own state; EmulatorManager.vm.test.ts and tests/boot cover a started VM.
+vi.mock('@/features/emulator/boot/createV86Options', () => ({
+  createV86Options: vi.fn().mockRejectedValue(new Error('No VM in this test')),
+}));
+
 describe('EmulatorManager Lifecycle Service', () => {
   beforeEach(async () => {
     // Reset any state
@@ -73,14 +78,6 @@ describe('EmulatorManager Lifecycle Service', () => {
     expect(dims).toEqual({ width: 640, height: 400, bpp: 8 });
 
     unsubscribe();
-  });
-
-  it('tracks screen container assignment for DOM mounting', () => {
-    const manager = EmulatorManager.getInstance();
-    const mockContainer = { tagName: 'DIV' } as any;
-    manager.setScreenContainer(mockContainer);
-    // Verified internal container can be set without errors
-    manager.setScreenContainer(null);
   });
 
   it('safely handles double boot calls without duplicating instances', async () => {

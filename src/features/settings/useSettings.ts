@@ -8,6 +8,8 @@ const DEFAULT_SETTINGS: HostSettings = {
   displayScale: 1.2,
   theme: 'dark',
   autoCaptureMouse: true,
+  volume: 80,
+  isMuted: false,
 };
 
 function getLocalStorage(): Storage | null {
@@ -67,6 +69,11 @@ if (typeof window !== 'undefined') {
   });
 }
 
+/** For code that needs the current scale at the moment of an event. */
+export function getDisplayScale(): number {
+  return activeSettings.displayScale;
+}
+
 export function useSettings() {
   const [settings, setSettings] = useState<HostSettings>(() => {
     // If localStorage was cleared (e.g. in test beforeEach)
@@ -109,6 +116,14 @@ export function useSettings() {
     notify({ ...activeSettings, autoCaptureMouse });
   }, []);
 
+  const setVolume = useCallback((volume: number) => {
+    notify({ ...activeSettings, volume });
+  }, []);
+
+  const setIsMuted = useCallback((isMuted: boolean) => {
+    notify({ ...activeSettings, isMuted });
+  }, []);
+
   const resetSettings = useCallback(() => {
     notify(DEFAULT_SETTINGS);
   }, []);
@@ -119,6 +134,8 @@ export function useSettings() {
     setDisplayScale,
     setTheme,
     setAutoCaptureMouse,
+    setVolume,
+    setIsMuted,
     resetSettings,
   };
 }

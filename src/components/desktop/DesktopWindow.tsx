@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { WindowState } from '@/features/desktop/types';
 import { useWindowManager } from '@/features/desktop/WindowContext';
+import { getDisplayScale } from '@/features/settings/useSettings';
 import {
   Minus,
   Square,
@@ -50,6 +51,8 @@ export const DesktopWindow: React.FC<DesktopWindowProps> = ({
 
   // Handle Dragging
   const handleTitleBarMouseDown = (e: React.MouseEvent) => {
+    // Keep keyboard focus in the window's content, e.g. the terminal, when its title bar is used
+    e.preventDefault();
     if (windowState.isMaximized) return;
     if ((e.target as HTMLElement).closest('button')) return;
 
@@ -58,10 +61,12 @@ export const DesktopWindow: React.FC<DesktopWindowProps> = ({
     dragStartPos.current = { x: e.clientX, y: e.clientY };
     windowStartPos.current = { ...windowState.position };
 
+    // The pointer moves in screen pixels, the window in scaled units
+    const scale = getDisplayScale();
     const handleMouseMove = (moveEvent: MouseEvent) => {
       if (!isDraggingRef.current) return;
-      const dx = moveEvent.clientX - dragStartPos.current.x;
-      const dy = moveEvent.clientY - dragStartPos.current.y;
+      const dx = (moveEvent.clientX - dragStartPos.current.x) / scale;
+      const dy = (moveEvent.clientY - dragStartPos.current.y) / scale;
       moveWindow(
         windowState.id,
         windowStartPos.current.x + dx,
@@ -90,10 +95,12 @@ export const DesktopWindow: React.FC<DesktopWindowProps> = ({
     resizeStartPos.current = { x: e.clientX, y: e.clientY };
     windowStartSize.current = { ...windowState.size };
 
+    // The pointer moves in screen pixels, the window in scaled units
+    const scale = getDisplayScale();
     const handleMouseMove = (moveEvent: MouseEvent) => {
       if (!isResizingRef.current) return;
-      const dw = moveEvent.clientX - resizeStartPos.current.x;
-      const dh = moveEvent.clientY - resizeStartPos.current.y;
+      const dw = (moveEvent.clientX - resizeStartPos.current.x) / scale;
+      const dh = (moveEvent.clientY - resizeStartPos.current.y) / scale;
       resizeWindow(
         windowState.id,
         windowStartSize.current.width + dw,

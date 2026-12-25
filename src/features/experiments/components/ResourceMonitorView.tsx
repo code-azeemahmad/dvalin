@@ -65,7 +65,7 @@ export const ResourceMonitorView: React.FC = () => {
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-emerald-400 flex items-center space-x-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Guest Operating System Metrics (Source: Linux Kernel 6.18)</span>
+            <span>Guest Operating System Metrics (Source: /proc in the running guest)</span>
           </span>
           {guestMetrics && (
             <span className="text-[10px] text-slate-500 font-mono">
@@ -79,7 +79,7 @@ export const ResourceMonitorView: React.FC = () => {
             <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 space-y-1">
               <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Guest Uptime</span>
               <div className="text-sm font-bold text-white font-mono">{guestMetrics.uptimeSeconds}s</div>
-              <p className="text-[10px] text-slate-400">Seconds elapsed since SeaBIOS boot</p>
+              <p className="text-[10px] text-slate-400">From /proc/uptime</p>
             </div>
 
             <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 space-y-1">
@@ -107,7 +107,7 @@ export const ResourceMonitorView: React.FC = () => {
         ) : (
           <div className="p-6 bg-slate-900/40 border border-dashed border-slate-800 rounded-xl text-center text-xs text-slate-500 flex items-center justify-center space-x-2">
             <ShieldAlert className="w-4 h-4 text-amber-400" />
-            <span>Virtual machine is inactive. Boot Linux from the Start Menu to observe real guest metrics.</span>
+            <span>Guest metrics are unavailable until Linux is running and its shell is ready.</span>
           </div>
         )}
       </div>

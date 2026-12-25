@@ -1,4 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { EmulatorManager } from '../../src/features/emulator/EmulatorManager';
+import { CommandTimeoutError } from '../../src/features/emulator/serial/GuestCommandRunner';
 import { ExperimentRunner } from '../../src/features/experiments/services/ExperimentRunner';
 import { ExperimentRegistry } from '../../src/features/experiments/services/ExperimentRegistry';
 
@@ -65,13 +67,43 @@ describe('ExperimentRunner Engine', () => {
     expect(validator(ruleRegex, 'Darwin Kernel 23.0', 0).passed).toBe(false);
   });
 
-  it('parses marked stdout and exit code accurately', () => {
-    const parser = (runner as any).parseMarkedOutput.bind(runner);
-    const raw = 'Pre-junk\n___START_step1___\nHello WebOS Inode Data\n___END_step1___:0\nPost-junk';
+  describe('with a running guest', () => {
+    const manager = EmulatorManager.getInstance();
+    const experiment = registry.getExperimentById('exp-proc-01')!;
+    afterEach(() => vi.restoreAllMocks());
 
-    const parsed = parser(raw, '___START_step1___', '___END_step1___');
-    expect(parsed.stdout).toBe('Hello WebOS Inode Data');
-    expect(parsed.exitCode).toBe(0);
-    expect(parsed.stderr).toBe('');
+    it('reports the real output and exit code of the guest command', async () => {
+      vi.spyOn(manager, 'getStatus').mockReturnValue('running');
+      const run = vi.spyOn(manager, 'runGuestCommand').mockResolvedValue({ output: 'Current Shell PID: 412\n', exitCode: 0 });
+
+      const result = await runner.executeStep(experiment, 0);
+
+      expect(run.mock.calls[0][0]).toContain('cd "/tmp/webos-experiments/exp_proc_01"');
+      expect(result).toMatchObject({ stdout: 'Current Shell PID: 412', exitCode: 0, passed: true, isSimulation: false });
+    });
+
+    it('reports a timeout as a failed step', async () => {
+      vi.spyOn(manager, 'getStatus').mockReturnValue('running');
+      vi.spyOn(manager, 'runGuestCommand').mockRejectedValue(new CommandTimeoutError(10_000));
+      await expect(runner.executeStep(experiment, 0)).resolves.toMatchObject({ passed: false, exitCode: 124 });
+    });
+
+    it('never sends a blocked command to the guest', async () => {
+      vi.spyOn(manager, 'getStatus').mockReturnValue('running');
+      const run = vi.spyOn(manager, 'runGuestCommand');
+      const step = { ...experiment.steps[0], command: 'rm -rf /' };
+      const result = await runner.executeStep({ ...experiment, steps: [step] }, 0);
+      expect(result.passed).toBe(false);
+      expect(run).not.toHaveBeenCalled();
+    });
+  });
+
+  it('has no step that relies on a variable set by an earlier step', () => {
+    for (const experiment of registry.getAllExperiments()) {
+      for (const step of experiment.steps) {
+        if (/\$PID\b/.test(step.command)) expect(step.command, step.id).toContain('PID=$!');
+        if (/\$CHILD_PID\b/.test(step.command)) expect(step.command, step.id).toContain('CHILD_PID=$!');
+      }
+    }
   });
 });

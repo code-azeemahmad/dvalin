@@ -14,8 +14,8 @@ export const RetroDesktopIcons: React.FC = () => {
         {/* ReadMe.txt */}
         <button
           type="button"
-          onDoubleClick={() => openWindow('text-editor')}
-          onClick={() => openWindow('text-editor')}
+          onDoubleClick={() => openWindow('text-editor', 'readme')}
+          onClick={() => openWindow('text-editor', 'readme')}
           className="group flex flex-col items-center w-20 p-1.5 rounded-lg hover:bg-white/10 active:bg-white/20 transition-all cursor-pointer focus:outline-none"
         >
           <div className="w-12 h-12 flex items-center justify-center transition-transform group-hover:scale-105">
@@ -67,8 +67,8 @@ export const RetroDesktopIcons: React.FC = () => {
         {/* Dash's Journal */}
         <button
           type="button"
-          onDoubleClick={() => openWindow('text-editor')}
-          onClick={() => openWindow('text-editor')}
+          onDoubleClick={() => openWindow('text-editor', 'journal')}
+          onClick={() => openWindow('text-editor', 'journal')}
           className="group flex flex-col items-center w-20 p-1.5 rounded-lg hover:bg-white/10 active:bg-white/20 transition-all cursor-pointer focus:outline-none"
         >
           <div className="w-12 h-12 flex items-center justify-center transition-transform group-hover:scale-105">
