@@ -1,7 +1,6 @@
 import { act } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { WindowProvider } from '@/features/desktop/WindowContext';
-import { useSettings } from '@/features/settings/useSettings';
 import { BootingScreen } from '@/components/retro/BootingScreen';
 import { UserSignInScreen } from '@/components/retro/UserSignInScreen';
 import { TopMenuBar } from '@/components/retro/TopMenuBar';
@@ -10,8 +9,6 @@ import { RetroDock } from '@/components/retro/RetroDock';
 import { TextEditorApp } from '@/components/applications/TextEditorApp';
 import { CalculatorApp } from '@/components/applications/CalculatorApp';
 import { MessagesApp } from '@/components/applications/MessagesApp';
-import { FileExplorerApp } from '@/components/applications/FileExplorerApp';
-import { ControlPanelApp } from '@/components/applications/ControlPanelApp';
 import { BrowserApp } from '@/components/applications/BrowserApp';
 import { MusicPlayerApp } from '@/components/applications/MusicPlayerApp';
 import { createRoot } from 'react-dom/client';
@@ -28,9 +25,9 @@ describe('Retro Desktop Redesign Components', () => {
       root.render(<BootingScreen onComplete={onComplete} />);
     });
 
-    expect(container.textContent).toContain('SYSTEM NOTICE');
+    expect(container.textContent).toContain('Before you start');
     expect(container.textContent).toContain('Dvalin OS has sound. Headphones recommended.');
-    expect(container.textContent).toContain('Enter Fullscreen');
+    expect(container.textContent).toContain('Enter fullscreen');
     expect(container.querySelector('[role="progressbar"]')).toBeDefined();
     act(() => root.unmount()); // stops its progress timer
   });
@@ -137,8 +134,8 @@ describe('Retro Desktop Redesign Components', () => {
 
     const buttons = container.querySelectorAll('button');
     expect(buttons.length).toBe(7);
-    // Messages badge '6'
-    expect(container.textContent).toContain('6');
+    // Six unread messages
+    expect(container.querySelector('button[aria-label="Messages"]')?.textContent).toContain('6');
 
     // Text Editor button exists
     const textEditorBtn = Array.from(buttons).find((b) => b.getAttribute('aria-label') === 'Text Editor');
@@ -154,7 +151,7 @@ describe('Retro Desktop Redesign Components', () => {
 
     // Hover Terminal
     act(() => {
-      terminalBtn?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+      terminalBtn?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
 
     const terminalTooltip = container.querySelector('[data-testid="dock-tooltip-terminal"]');
@@ -164,7 +161,7 @@ describe('Retro Desktop Redesign Components', () => {
 
     // Move away
     act(() => {
-      terminalBtn?.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }));
+      terminalBtn?.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
     });
 
     expect(terminalTooltip?.className).toContain('opacity-0');
@@ -184,150 +181,45 @@ describe('Retro Desktop Redesign Components', () => {
     expect(container.querySelector('textarea')).toBeDefined();
   });
 
-  it('renders CalculatorApp and performs calculations', () => {
+  it('calculates with the mouse and the keyboard, and reuses an earlier result', () => {
     const container = document.createElement('div');
     const root = createRoot(container);
+    act(() => root.render(<CalculatorApp />));
+    const value = () => container.querySelector('[data-testid="calculator-value"]')?.textContent;
+    const press = (label: string) => act(() => container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!.click());
+    ['7', 'Multiply', '6', 'Equals'].forEach(press);
+    expect(value()).toBe('42');
 
-    act(() => {
-      root.render(<CalculatorApp />);
-    });
-
-    expect(container.textContent).toContain('Retro Calc-80');
-    expect(container.textContent).toContain('8');
-    expect(container.textContent).toContain('C');
-  });
-
-  it('renders MessagesApp with Durin conversations', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-
-    act(() => {
-      root.render(<MessagesApp />);
-    });
-
-    expect(container.textContent).toContain('Durin');
-    expect(container.textContent).toContain('Welcome to Dvalin OS');
-    expect(container.textContent).toContain('uname -a');
-  });
-
-  it('renders FileExplorerApp with directory paths and files', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-
-    act(() => {
-      root.render(
-        <WindowProvider>
-          <FileExplorerApp />
-        </WindowProvider>
-      );
-    });
-
-    expect(container.textContent).toContain('Home');
-    expect(container.textContent).toContain('Wallpapers');
-    expect(container.textContent).toContain('Documents');
-    expect(container.textContent).toContain('Journal');
-    expect(container.textContent).toContain('/etc');
-    expect(container.textContent).toContain('/tmp');
-  });
-
-  it('navigates to Wallpapers folder and double-clicking wallpaper updates settings', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-
-    act(() => {
-      root.render(
-        <WindowProvider>
-          <FileExplorerApp />
-        </WindowProvider>
-      );
-    });
-
-    // Find Wallpapers sidebar button and click it
-    const buttons = Array.from(container.querySelectorAll('button'));
-    const wallpapersBtn = buttons.find((b) => b.textContent?.includes('Wallpapers'));
-    expect(wallpapersBtn).toBeDefined();
-
-    act(() => {
-      wallpapersBtn?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-
-    expect(container.textContent).toContain('kame-house-dragon.webp');
-    expect(container.textContent).toContain('makima.webp');
-    expect(container.textContent).toContain('winter-mountain.webp');
-
-    // Find kame-house-dragon file item and double-click it
-    const items = Array.from(container.querySelectorAll('.group'));
-    const kameItem = items.find((el) => el.textContent?.includes('kame-house-dragon.webp'));
-    expect(kameItem).toBeDefined();
-
-    act(() => {
-      kameItem?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-    });
-
-    // Check localStorage persistence
-    const storage = typeof window !== 'undefined' ? window.localStorage : localStorage;
-    const stored = JSON.parse(storage?.getItem('webos_settings_v1') || '{}');
-    expect(stored.wallpaper).toContain('kame-house-dragon.webp');
-  });
-
-  it('renders ControlPanelApp with tabs', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-
-    act(() => {
-      root.render(<ControlPanelApp />);
-    });
-
-    expect(container.textContent).toContain('Control Panel');
-    expect(container.textContent).toContain('Display & Style');
-    expect(container.textContent).toContain('Sound & Audio');
-    expect(container.textContent).toContain('System Specs');
-    expect(container.textContent).toContain('Snapshots');
-    expect(container.textContent).toContain('Power & Reset');
-  });
-
-  it('updates desktop screen background style immediately when wallpaper is double-clicked in FileExplorer', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-
-    function TestHost() {
-      const { settings } = useSettings();
-      return (
-        <div data-testid="desktop-bg" style={{ backgroundImage: `url("${settings.wallpaper}")` }}>
-          <FileExplorerApp />
-        </div>
-      );
+    const app = container.querySelector('[data-window-focus]')!;
+    for (const key of ['8', '/', '4', 'Enter']) {
+      act(() => { app.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); });
     }
+    expect(value()).toBe('2');
 
+    const earlier = Array.from(container.querySelectorAll<HTMLButtonElement>('aside button')).find((b) => b.textContent?.includes('7 × 6'))!;
+    act(() => earlier.click());
+    expect(value()).toBe('42');
+    act(() => root.unmount());
+  });
+
+  it('lets the user ask Durin something', () => {
+    vi.useFakeTimers();
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    act(() => root.render(<MessagesApp />));
+    expect(container.textContent).toContain('Welcome to Dvalin OS');
+
+    const input = container.querySelector('input')!;
     act(() => {
-      root.render(
-        <WindowProvider>
-          <TestHost />
-        </WindowProvider>
-      );
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'where are my deleted files?');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
     });
-
-    const bgElement = container.querySelector('[data-testid="desktop-bg"]') as HTMLElement;
-    expect(bgElement.style.backgroundImage).toBeDefined();
-
-    // Go to Wallpapers folder
-    const buttons = Array.from(container.querySelectorAll('button'));
-    const wallpapersBtn = buttons.find((b) => b.textContent?.includes('Wallpapers'));
-    act(() => {
-      wallpapersBtn?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-
-    // Double click makima.webp
-    const items = Array.from(container.querySelectorAll('.group'));
-    const makimaItem = items.find((el) => el.textContent?.includes('makima.webp'));
-    expect(makimaItem).toBeDefined();
-
-    act(() => {
-      makimaItem?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-    });
-
-    // Verify the desktop background element updated in real-time!
-    expect(bgElement.style.backgroundImage).toContain('makima.webp');
+    act(() => { container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
+    expect(container.textContent).toContain('Durin is writing');
+    act(() => { vi.runAllTimers(); });
+    expect(container.querySelector('li:last-child')?.textContent).toMatch(/Text Editor|Trash/);
+    act(() => root.unmount());
+    vi.useRealTimers();
   });
 
   it.each([
@@ -385,7 +277,7 @@ describe('Retro Desktop Redesign Components', () => {
     // Initial default track GREEN
     expect(container.textContent).toContain('GREEN');
     expect(container.textContent).toContain('Pixel Records. Stereo audio.');
-    expect(container.textContent).toContain('DISCS');
+    expect(container.textContent).toContain('Discs');
 
     const vinyl = container.querySelector('[data-testid="vinyl-cd-record"]');
     expect(vinyl).toBeDefined();
@@ -393,9 +285,7 @@ describe('Retro Desktop Redesign Components', () => {
     expect(vinyl?.className).not.toContain('animate-[spin_3.5s_linear_infinite]');
 
     // Find and click Play button
-    const playBtn = Array.from(container.querySelectorAll('button')).find(
-      (b) => b.textContent?.trim() === 'Play'
-    );
+    const playBtn = container.querySelector<HTMLButtonElement>('button[aria-label=\"Play\"]');
     expect(playBtn).toBeDefined();
 
     act(() => {
@@ -403,7 +293,7 @@ describe('Retro Desktop Redesign Components', () => {
     });
 
     // Now playing
-    expect(container.textContent).toContain('Pause');
+    expect(container.querySelector('button[aria-label=\"Pause\"]')).not.toBeNull();
     expect(vinyl?.className).toContain('animate-[spin_3.5s_linear_infinite]');
 
     // Switch to PURPLE disc
@@ -417,29 +307,25 @@ describe('Retro Desktop Redesign Components', () => {
     expect(container.textContent).toContain('PURPLE');
     expect(container.textContent).toContain('Dreamy Lo-Fi Synthwave');
     // Button state resets to Play on track switch
-    expect(container.textContent).toContain('Play');
+    expect(container.querySelector('button[aria-label=\"Play\"]')).not.toBeNull();
     expect(vinyl?.className).not.toContain('animate-[spin_3.5s_linear_infinite]');
 
     // Click Play on the new track
-    const playPurpleBtn = Array.from(container.querySelectorAll('button')).find(
-      (b) => b.textContent?.trim() === 'Play'
-    );
+    const playPurpleBtn = container.querySelector<HTMLButtonElement>('button[aria-label=\"Play\"]');
     act(() => {
       playPurpleBtn?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
-    expect(container.textContent).toContain('Pause');
+    expect(container.querySelector('button[aria-label=\"Pause\"]')).not.toBeNull();
     expect(vinyl?.className).toContain('animate-[spin_3.5s_linear_infinite]');
 
     // Click Pause
-    const pauseBtn = Array.from(container.querySelectorAll('button')).find(
-      (b) => b.textContent?.trim() === 'Pause'
-    );
+    const pauseBtn = container.querySelector<HTMLButtonElement>('button[aria-label=\"Pause\"]');
     act(() => {
       pauseBtn?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
-    expect(container.textContent).toContain('Play');
+    expect(container.querySelector('button[aria-label=\"Play\"]')).not.toBeNull();
     expect(vinyl?.className).not.toContain('animate-[spin_3.5s_linear_infinite]');
 
     act(() => {

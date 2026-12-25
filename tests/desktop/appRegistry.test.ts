@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { APP_REGISTRY, WALLPAPER_OPTIONS } from '@/features/desktop/appRegistry';
+import { APP_REGISTRY } from '@/features/desktop/appRegistry';
 
-describe('Application Registry & Wallpaper Configuration', () => {
+describe('Application Registry', () => {
   it('registers all core applications with required metadata', () => {
     const apps = Object.values(APP_REGISTRY);
     expect(apps.length).toBeGreaterThanOrEqual(7);
@@ -38,12 +38,8 @@ describe('Application Registry & Wallpaper Configuration', () => {
     }
   });
 
-  it('provides wallpaper theme options', () => {
-    expect(WALLPAPER_OPTIONS.length).toBe(4);
-    const ids = WALLPAPER_OPTIONS.map((w) => w.id);
-    expect(ids).toContain('slate-mesh');
-    expect(ids).toContain('deep-cosmos');
-    expect(ids).toContain('cyber-terminal');
-    expect(ids).toContain('aurora-borealis');
+  it('hides the apps that show how the system works inside', () => {
+    const hidden = Object.values(APP_REGISTRY).filter(({ isHidden }) => isHidden).map(({ id }) => id);
+    expect(hidden).toEqual(['linux-desktop', 'guest-aterm', 'guest-editor', 'guest-cpanel', 'os-lab']);
   });
 });

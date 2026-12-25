@@ -1,233 +1,121 @@
-import React, { useState, useEffect } from 'react';
-import { BerryLogo } from './BerryLogo';
+import React, { useEffect, useState } from 'react';
 import { Wifi } from 'lucide-react';
 import { useWindowManager } from '@/features/desktop/WindowContext';
+import { toggleFullscreen } from '@/utils/fullscreen';
+import { BerryLogo } from './BerryLogo';
+
+interface MenuItem {
+  label: string;
+  /** Without an action the item is shown as unavailable. */
+  onChoose?: () => void;
+}
+
+const CLOCK_MS = 1_000;
+
+function getTime(): string {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+}
 
 export const TopMenuBar: React.FC = () => {
   const { openWindow } = useWindowManager();
-  const [timeStr, setTimeStr] = useState<string>('20:09');
+  const [time, setTime] = useState<string>(getTime);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
 
   useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      const hrs = String(now.getHours()).padStart(2, '0');
-      const mins = String(now.getMinutes()).padStart(2, '0');
-      setTimeStr(`${hrs}:${mins}`);
-    };
-    updateTime();
-    const timer = setInterval(updateTime, 1000);
+    const timer = setInterval(() => setTime(getTime()), CLOCK_MS);
     return () => clearInterval(timer);
   }, []);
 
-  // Close menus on outside click
   useEffect(() => {
-    const handleOutsideClick = (e: MouseEvent) => {
-      if (!(e.target as HTMLElement).closest('.top-menu-bar')) {
-        setActiveMenu(null);
-      }
+    const closeOutside = (event: MouseEvent): void => {
+      if (!(event.target as HTMLElement).closest('.top-menu-bar')) setActiveMenu(null);
     };
-    window.addEventListener('click', handleOutsideClick);
-    return () => window.removeEventListener('click', handleOutsideClick);
+    const closeWithEscape = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setActiveMenu(null);
+    };
+    window.addEventListener('click', closeOutside);
+    window.addEventListener('keydown', closeWithEscape);
+    return () => {
+      window.removeEventListener('click', closeOutside);
+      window.removeEventListener('keydown', closeWithEscape);
+    };
   }, []);
 
-  const toggleMenu = (name: string) => {
-    setActiveMenu(activeMenu === name ? null : name);
-  };
-
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
-    } else {
-      document.exitFullscreen().catch(() => {});
-    }
-  };
+  const menus: { name: string; label?: string; items: MenuItem[] }[] = [
+    {
+      name: 'Dvalin Menu',
+      items: [
+        { label: 'About Dvalin OS', onChoose: () => openWindow('about') },
+        { label: 'Control Panel', onChoose: () => openWindow('control-panel') },
+      ],
+    },
+    {
+      name: 'File',
+      label: 'File',
+      items: [
+        { label: 'Open Text Editor', onChoose: () => openWindow('text-editor') },
+        { label: 'Open Terminal', onChoose: () => openWindow('terminal') },
+        { label: 'Open File Explorer', onChoose: () => openWindow('file-explorer') },
+      ],
+    },
+    { name: 'Edit', label: 'Edit', items: [{ label: 'Cut' }, { label: 'Copy' }, { label: 'Paste' }] },
+    {
+      name: 'View',
+      label: 'View',
+      items: [
+        { label: 'Fullscreen on or off', onChoose: () => void toggleFullscreen() },
+        { label: 'Themes and wallpapers', onChoose: () => openWindow('control-panel') },
+      ],
+    },
+  ];
 
   return (
-    <header className="top-menu-bar h-10 px-4 bg-sky-900/70 backdrop-blur-md border-b border-sky-600/30 text-slate-100 flex items-center justify-between select-none z-40 relative shadow-sm">
-      {/* Left Menu Items */}
-      <div className="flex items-center space-x-5">
-        {/* Dvalin Logo Icon */}
-        <div className="relative">
-          <button
-            type="button"
-            aria-label="Dvalin Menu"
-            onClick={() => toggleMenu('dvalin')}
-            className="p-1 hover:bg-white/15 rounded-md cursor-pointer transition-colors flex items-center justify-center"
-          >
-            <BerryLogo size={26} />
-          </button>
-          {activeMenu === 'dvalin' && (
-            <div className="absolute left-0 top-full mt-1.5 w-52 bg-slate-900/95 backdrop-blur-xl border border-slate-700 rounded-lg shadow-2xl py-1.5 text-slate-200 z-50">
-              <button
-                type="button"
-                onClick={() => {
-                  openWindow('about');
-                  setActiveMenu(null);
-                }}
-                className="w-full text-left px-3.5 py-2 hover:bg-sky-600 hover:text-white text-[13px] font-mono cursor-pointer"
-              >
-                About Dvalin OS
-              </button>
-              <div className="my-1 border-t border-slate-700/60" />
-              <button
-                type="button"
-                onClick={() => {
-                  openWindow('control-panel');
-                  setActiveMenu(null);
-                }}
-                className="w-full text-left px-3.5 py-2 hover:bg-sky-600 hover:text-white text-[13px] font-mono cursor-pointer"
-              >
-                System Settings
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* File Menu */}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => toggleMenu('file')}
-            className={`px-2.5 py-1 rounded-md text-[13px] font-mono font-bold tracking-wide cursor-pointer hover:bg-white/15 transition-colors ${
-              activeMenu === 'file' ? 'bg-white/20' : ''
-            }`}
-          >
-            File
-          </button>
-          {activeMenu === 'file' && (
-            <div className="absolute left-0 top-full mt-1.5 w-52 bg-slate-900/95 backdrop-blur-xl border border-slate-700 rounded-lg shadow-2xl py-1.5 text-slate-200 z-50">
-              <button
-                type="button"
-                onClick={() => {
-                  openWindow('text-editor');
-                  setActiveMenu(null);
-                }}
-                className="w-full text-left px-3.5 py-2 hover:bg-sky-600 hover:text-white text-[13px] font-mono cursor-pointer"
-              >
-                New Text File
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  openWindow('terminal');
-                  setActiveMenu(null);
-                }}
-                className="w-full text-left px-3.5 py-2 hover:bg-sky-600 hover:text-white text-[13px] font-mono cursor-pointer"
-              >
-                New Terminal Window
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  openWindow('file-explorer');
-                  setActiveMenu(null);
-                }}
-                className="w-full text-left px-3.5 py-2 hover:bg-sky-600 hover:text-white text-[13px] font-mono cursor-pointer"
-              >
-                Open File Explorer
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  openWindow('linux-desktop');
-                  setActiveMenu(null);
-                }}
-                className="w-full text-left px-3.5 py-2 hover:bg-sky-600 hover:text-white text-[13px] font-mono cursor-pointer"
-              >
-                Open Linux Desktop
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  openWindow('os-lab');
-                  setActiveMenu(null);
-                }}
-                className="w-full text-left px-3.5 py-2 hover:bg-sky-600 hover:text-white text-[13px] font-mono cursor-pointer"
-              >
-                Open OS Lab
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Edit Menu */}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => toggleMenu('edit')}
-            className={`px-2.5 py-1 rounded-md text-[13px] font-mono font-bold tracking-wide cursor-pointer hover:bg-white/15 transition-colors ${
-              activeMenu === 'edit' ? 'bg-white/20' : ''
-            }`}
-          >
-            Edit
-          </button>
-          {activeMenu === 'edit' && (
-            <div className="absolute left-0 top-full mt-1.5 w-48 bg-slate-900/95 backdrop-blur-xl border border-slate-700 rounded-lg shadow-2xl py-1.5 text-slate-200 z-50">
-              <div className="px-3.5 py-1.5 text-xs text-slate-400 font-mono">Cut</div>
-              <div className="px-3.5 py-1.5 text-xs text-slate-400 font-mono">Copy</div>
-              <div className="px-3.5 py-1.5 text-xs text-slate-400 font-mono">Paste</div>
-            </div>
-          )}
-        </div>
-
-        {/* View Menu */}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => toggleMenu('view')}
-            className={`px-2.5 py-1 rounded-md text-[13px] font-mono font-bold tracking-wide cursor-pointer hover:bg-white/15 transition-colors ${
-              activeMenu === 'view' ? 'bg-white/20' : ''
-            }`}
-          >
-            View
-          </button>
-          {activeMenu === 'view' && (
-            <div className="absolute left-0 top-full mt-1.5 w-52 bg-slate-900/95 backdrop-blur-xl border border-slate-700 rounded-lg shadow-2xl py-1.5 text-slate-200 z-50">
-              <button
-                type="button"
-                onClick={() => {
-                  toggleFullscreen();
-                  setActiveMenu(null);
-                }}
-                className="w-full text-left px-3.5 py-2 hover:bg-sky-600 hover:text-white text-[13px] font-mono cursor-pointer"
-              >
-                Toggle Fullscreen
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  openWindow('control-panel');
-                  setActiveMenu(null);
-                }}
-                className="w-full text-left px-3.5 py-2 hover:bg-sky-600 hover:text-white text-[13px] font-mono cursor-pointer"
-              >
-                System Settings
-              </button>
-            </div>
-          )}
-        </div>
+    <header className="top-menu-bar relative z-40 flex h-10 shrink-0 select-none items-center justify-between border-b border-tide-glow/25 bg-tide-bar/80 px-4 font-mono text-[13px] font-bold text-white shadow-sm backdrop-blur-md">
+      <div className="flex items-center gap-3">
+        {menus.map(({ name, label, items }) => (
+          <div key={name} className="relative">
+            <button
+              type="button"
+              aria-label={label ? undefined : name}
+              aria-haspopup="menu"
+              aria-expanded={activeMenu === name}
+              onClick={() => setActiveMenu(activeMenu === name ? null : name)}
+              onMouseEnter={() => activeMenu && setActiveMenu(name)}
+              className={`flex h-8 cursor-pointer items-center rounded-md hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-tide-glow ${label ? 'px-2.5' : 'px-1'} ${activeMenu === name ? 'bg-white/20' : ''}`}
+            >
+              {label ?? <BerryLogo size={26} />}
+            </button>
+            {activeMenu === name && (
+              <div role="menu" className="absolute left-0 top-full mt-1.5 w-56 rounded-lg border border-tide-line bg-tide-deep p-1.5 shadow-2xl shadow-black/60">
+                {items.map(({ label: itemLabel, onChoose }) => (
+                  <button
+                    key={itemLabel}
+                    type="button"
+                    role="menuitem"
+                    disabled={!onChoose}
+                    onClick={() => {
+                      onChoose?.();
+                      setActiveMenu(null);
+                    }}
+                    className="block w-full cursor-pointer rounded-md px-3 py-2 text-left font-normal text-tide-ice hover:bg-accent hover:text-ink focus-visible:bg-accent focus-visible:text-ink focus-visible:outline-none disabled:cursor-default disabled:bg-transparent disabled:text-tide-mist/60"
+                  >
+                    {itemLabel}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
       </div>
 
-      {/* Right Status Tray: Wi-Fi, Battery, Clock */}
-      <div className="flex items-center space-x-4 text-slate-100 font-mono">
-        {/* Wi-Fi Icon */}
-        <div title="Network Connected: Virtual Ethernet" className="flex items-center">
-          <Wifi className="w-[18px] h-[18px] text-slate-100" strokeWidth={2.2} />
+      <div className="flex items-center gap-4">
+        <Wifi className="h-[18px] w-[18px]" strokeWidth={2.2} aria-label="Connected" />
+        <div title="Battery full" className="relative flex h-3.5 w-6 items-center rounded-[3px] border border-white p-[1.5px]">
+          <div className="h-full w-full rounded-[1px] bg-accent" />
+          <div className="absolute -right-[3.5px] top-1/2 h-[6px] w-[2px] -translate-y-1/2 rounded-r-[1px] bg-white" />
         </div>
-
-        {/* Battery Icon with Green Fill */}
-        <div title="Battery: 100% Charged" className="flex items-center">
-          <div className="relative w-6 h-3.5 border-1.5 border-slate-100 rounded-[3px] p-[1.5px] flex items-center">
-            <div className="h-full w-full bg-emerald-400 rounded-[1px]" />
-            <div className="absolute -right-[3.5px] top-1/2 -translate-y-1/2 w-[2px] h-[6px] bg-slate-100 rounded-r-[1px]" />
-          </div>
-        </div>
-
-        {/* Live Clock */}
-        <div className="font-mono font-bold text-[13px] text-slate-100 tracking-wider">
-          {timeStr}
-        </div>
+        <time className="tabular-nums tracking-wider">{time}</time>
       </div>
     </header>
   );

@@ -1,13 +1,12 @@
 import React, { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fitToArea, getDesktopArea } from '@/features/desktop/desktopArea';
+import { centerInArea, fitToArea, getDesktopArea } from '@/features/desktop/desktopArea';
 import { WindowProvider, useWindowManager } from '@/features/desktop/WindowContext';
 import { DesktopWindow } from '@/components/desktop/DesktopWindow';
 import { useSettings } from '@/features/settings/useSettings';
 import { RetroDesktopIcons } from '@/components/retro/RetroDesktopIcons';
 import { TextEditorApp } from '@/components/applications/TextEditorApp';
-import { FileExplorerApp } from '@/components/applications/FileExplorerApp';
 
 type Manager = ReturnType<typeof useWindowManager>;
 
@@ -59,19 +58,25 @@ describe('desktop area', () => {
     });
   });
 
-  it.each([1, 1.5])('opens and maximizes the Linux desktop inside the screen at scale %s', (scale) => {
+  it('places new windows in the middle, each a little lower than the last', () => {
+    const area = { width: 1000, height: 700 };
+    const size = { width: 400, height: 300 };
+    expect(centerInArea(size, area, 0).position).toEqual({ x: 300, y: 200 });
+    expect(centerInArea(size, area, 2).position).toEqual({ x: 352, y: 252 });
+    expect(centerInArea(size, area, 5).position).toEqual({ x: 300, y: 200 });
+  });
+
+  it.each([1, 1.5])('opens a large window inside the screen at scale %s', (scale) => {
+    vi.stubGlobal('innerWidth', 900);
     render();
     act(() => settings.setDisplayScale(scale));
     const area = getDesktopArea(scale);
     let id = '';
-    act(() => { id = manager.openWindow('linux-desktop'); });
+    act(() => { id = manager.openWindow('file-explorer'); });
 
     const opened = findWindow(id);
     expect(opened.position.x + opened.size.width).toBeLessThanOrEqual(area.width);
     expect(opened.position.y + opened.size.height).toBeLessThanOrEqual(area.height);
-
-    act(() => manager.maximizeWindow(id));
-    expect(findWindow(id).size).toEqual(area);
   });
 
   it('moves a dragged window as far as the pointer at every scale', () => {
@@ -127,13 +132,5 @@ describe('desktop shortcuts', () => {
     expect(open).not.toHaveBeenCalled();
     expect(link.target).toBe('_blank');
     open.mockRestore();
-  });
-
-  it('shows thumbnails for webp wallpapers', () => {
-    render(<FileExplorerApp />);
-    const folder = Array.from(container.querySelectorAll('button, div, span')).filter((el) => el.textContent?.trim() === 'Wallpapers').at(-1)!;
-    act(() => { folder.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
-    act(() => { folder.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); });
-    expect(container.querySelector('img[alt="winter-mountain.webp"]')).not.toBeNull();
   });
 });

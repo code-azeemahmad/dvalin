@@ -3,49 +3,52 @@ import '@xterm/xterm/css/xterm.css';
 import { useEmulator } from '@/features/emulator/useEmulator';
 import { EmulatorManager } from '@/features/emulator/EmulatorManager';
 import { DownloadProgress, EmulatorStatus } from '@/features/emulator/types';
-import { connectTerminal } from '@/features/emulator/serial/connectTerminal';
+import { PRIMARY_BUTTON } from '@/components/shared/styles';
+import { getTheme } from '@/features/desktop/themes';
+import { useSettings } from '@/features/settings/useSettings';
+import { connectTerminal, getTerminalColors, TerminalConnection } from '@/features/emulator/serial/connectTerminal';
 
 interface TerminalNotice {
   message: string;
   canStart: boolean;
 }
 
-function getNotice(status: EmulatorStatus, isReady: boolean, error: string | null): TerminalNotice | null {
+function getNotice(status: EmulatorStatus, isReady: boolean): TerminalNotice | null {
   switch (status) {
     case 'idle':
     case 'stopped':
-      return { message: 'Linux is not running.', canStart: true };
+      return { message: 'The system is off.', canStart: true };
     case 'error':
-      return { message: `Linux could not start: ${error ?? 'unknown error'}`, canStart: true };
+      return { message: 'The system could not start. Check your connection, then start it again.', canStart: true };
     case 'capturing':
     case 'saving':
-      return { message: 'Saving a snapshot. Linux is paused for a moment.', canStart: false };
+      return { message: 'Saving your session. The Terminal pauses for a moment.', canStart: false };
     case 'restoring':
-      return { message: 'Restoring a snapshot…', canStart: false };
+      return { message: 'Going back to your session…', canStart: false };
     case 'stopping':
     case 'shutting-down':
-      return { message: 'Linux is shutting down…', canStart: false };
+      return { message: 'The system is shutting down…', canStart: false };
     default:
-      return isReady ? null : { message: 'Linux is starting. The first start can take a few minutes.', canStart: false };
+      return isReady ? null : { message: 'The system is starting. The first start can take a few minutes.', canStart: false };
   }
 }
 
 const toMegabytes = (bytes: number): string => (bytes / 1024 / 1024).toFixed(1);
 
 const DownloadNotice: React.FC<{ progress: DownloadProgress }> = ({ progress: { loaded, total, percent } }) => (
-  <div className="shrink-0 px-3 py-2 space-y-1.5 bg-slate-900 border-b border-slate-800 text-xs text-slate-300">
+  <div className="shrink-0 px-3 py-2 space-y-1.5 bg-tide-bar border-b border-tide-line text-xs text-tide-ice">
     <span>
-      Downloading Linux: {total > 0 ? `${toMegabytes(loaded)} of ${toMegabytes(total)} MB (${percent}%)` : `${toMegabytes(loaded)} MB`}
+      Getting the system ready: {total > 0 ? `${toMegabytes(loaded)} of ${toMegabytes(total)} MB (${percent}%)` : `${toMegabytes(loaded)} MB`}
     </span>
     <div
       role="progressbar"
-      aria-label="Linux download"
+      aria-label="Getting the system ready"
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={total > 0 ? percent : undefined}
-      className="h-1.5 rounded-full bg-slate-800 overflow-hidden"
+      className="h-1.5 rounded-full bg-tide-abyss overflow-hidden"
     >
-      <div className="h-full rounded-full bg-emerald-500" style={{ width: `${percent}%` }} />
+      <div className="h-full rounded-full bg-accent" style={{ width: `${percent}%` }} />
     </div>
   </div>
 );
@@ -53,8 +56,10 @@ const DownloadNotice: React.FC<{ progress: DownloadProgress }> = ({ progress: { 
 /** A real terminal: keys go to the guest shell on ttyS0, and its bytes are drawn unchanged. */
 export const TerminalApp: React.FC = () => {
   const manager = EmulatorManager.getInstance();
-  const { status, progress, error, bootWithSnapshotFastResume } = useEmulator();
+  const { status, progress, bootWithSnapshotFastResume } = useEmulator();
   const screenRef = useRef<HTMLDivElement>(null);
+  const connectionRef = useRef<TerminalConnection | null>(null);
+  const { palette } = getTheme(useSettings().settings.theme);
   const [isReady, setIsReady] = useState<boolean>(manager.getIsShellReady());
 
   useEffect(() => {
@@ -64,24 +69,28 @@ export const TerminalApp: React.FC = () => {
 
   useEffect(() => {
     if (!screenRef.current) return;
-    return connectTerminal(screenRef.current, manager);
+    const connection = connectTerminal(screenRef.current, manager);
+    connectionRef.current = connection;
+    return connection.disconnect;
   }, [manager]);
 
-  const notice = getNotice(status, isReady, error);
+  useEffect(() => connectionRef.current?.setColors(getTerminalColors(palette)), [palette]);
+
+  const notice = getNotice(status, isReady);
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col w-full h-full bg-black overflow-hidden">
+    <div className="flex-1 min-h-0 flex flex-col w-full h-full bg-tide-abyss overflow-hidden">
       {progress && <DownloadNotice progress={progress} />}
       {notice && !progress && (
-        <div role="status" className="shrink-0 flex items-center justify-between gap-3 px-3 py-2 bg-slate-900 border-b border-slate-800 text-xs text-slate-300">
+        <div role="status" className="shrink-0 flex items-center justify-between gap-3 px-3 py-2 bg-tide-bar border-b border-tide-line text-xs text-tide-ice">
           <span>{notice.message}</span>
           {notice.canStart && (
             <button
               type="button"
               onClick={() => void bootWithSnapshotFastResume()}
-              className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium cursor-pointer"
+              className={PRIMARY_BUTTON}
             >
-              Start Linux
+              Start
             </button>
           )}
         </div>

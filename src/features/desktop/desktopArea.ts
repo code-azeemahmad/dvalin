@@ -25,3 +25,13 @@ export function fitToArea(position: WindowPosition, size: WindowSize, area: Wind
     },
   };
 }
+
+const STAGGER = 26;
+const STAGGER_STEPS = 5;
+
+/** Places a new window in the middle, a little lower and to the right for every window already open. */
+export function centerInArea(size: WindowSize, area: WindowSize, openWindows: number): { position: WindowPosition; size: WindowSize } {
+  const offset = (openWindows % STAGGER_STEPS) * STAGGER;
+  const position = { x: Math.round((area.width - size.width) / 2) + offset, y: Math.round((area.height - size.height) / 2) + offset };
+  return fitToArea(position, size, area);
+}

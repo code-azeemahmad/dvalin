@@ -1,6 +1,8 @@
 import { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { getTheme } from '@/features/desktop/themes';
+import { useSettings } from '@/features/settings/useSettings';
 import { FakeSerialDevice } from '../emulator/serial/FakeSerialDevice';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -11,6 +13,7 @@ class FakeTerminal {
   public readonly rows = 30;
   public readonly cols = 100;
   public drawn = '';
+  public options: { theme?: { background?: string } } = {};
   public isDisposed = false;
   public type: (data: string) => void = () => {};
   constructor() {
@@ -66,7 +69,7 @@ describe('TerminalApp', () => {
   });
   const render = (): void => act(() => root.render(<TerminalApp />));
 
-  it('shows how much of Linux has been downloaded, also when opened midway', () => {
+  it('shows how much of the system has arrived, also when opened midway', () => {
     const progress = { fileName: 'TinyCore-17.1.iso', fileIndex: 0, fileCount: 1, loaded: 13 * 1024 * 1024, total: 26 * 1024 * 1024, percent: 50 };
     vi.spyOn(manager, 'onStateChange').mockImplementation((listener) => {
       listener('initializing');
@@ -80,15 +83,15 @@ describe('TerminalApp', () => {
     });
     render();
     const bar = (): Element | null => container.querySelector('[role="progressbar"]');
-    expect(container.textContent).toContain('Downloading Linux: 13.0 of 26.0 MB (50%)');
+    expect(container.textContent).toContain('Getting the system ready: 13.0 of 26.0 MB (50%)');
     expect(bar()?.getAttribute('aria-valuenow')).toBe('50');
 
     act(() => report({ ...progress, total: 0, percent: 0 }));
-    expect(container.textContent).toContain('Downloading Linux: 13.0 MB');
+    expect(container.textContent).toContain('Getting the system ready: 13.0 MB');
 
     act(() => report(null));
     expect(bar()).toBeNull();
-    expect(container.textContent).toContain('Linux is starting');
+    expect(container.textContent).toContain('The system is starting');
   });
 
   it('draws exactly what the guest sends, including output from before it was opened', async () => {
@@ -123,19 +126,35 @@ describe('TerminalApp', () => {
     expect(device.sent.filter(({ port }) => port === 0)).toEqual([]);
   });
 
-  it('says that Linux is not running and offers to start it', () => {
+  it('says that the system is off and offers to start it', () => {
     const start = vi.spyOn(manager, 'bootWithSnapshotFastResume').mockResolvedValue();
     render();
-    expect(container.querySelector('[role="status"]')?.textContent).toContain('Linux is not running');
+    expect(container.querySelector('[role="status"]')?.textContent).toContain('The system is off');
     act(() => container.querySelector('button')?.click());
     expect(start).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the real reason when Linux could not start', async () => {
+  it('offers another start when the system could not start, and keeps the reason in the log', async () => {
     render();
     act(() => manager.reportError('The Linux image is missing'));
-    expect(container.textContent).toContain('The Linux image is missing');
+    expect(container.textContent).toContain('The system could not start');
+    expect(container.textContent).not.toContain('Linux');
+    expect(container.querySelector('button')?.textContent).toContain('Start');
+    expect(manager.getLogs().some(({ message }) => message.includes('The Linux image is missing'))).toBe(true);
     await act(() => manager.destroy());
+  });
+
+  it('takes the colours of the theme, also when it changes', () => {
+    let setTheme: ReturnType<typeof useSettings>['setTheme'] = () => {};
+    const Probe = () => {
+      ({ setTheme } = useSettings());
+      return null;
+    };
+    act(() => root.render(<><Probe /><TerminalApp /></>));
+    expect(FakeTerminal.last.options.theme?.background).toBe(getTheme('dragon-tide').palette.abyss);
+    act(() => setTheme('ember-forge'));
+    expect(FakeTerminal.last.options.theme?.background).toBe(getTheme('ember-forge').palette.abyss);
+    act(() => setTheme('dragon-tide'));
   });
 
   it('disconnects when closed', async () => {

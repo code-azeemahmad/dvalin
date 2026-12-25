@@ -1,425 +1,185 @@
-import React, { useState } from 'react';
-import {
-  Folder,
-  FileText,
-  Home,
-  HardDrive,
-  Trash2,
-  ChevronRight,
-  ArrowLeft,
-  ArrowRight,
-  Search,
-  FileCode,
-  Image as ImageIcon,
-} from 'lucide-react';
+import React, { useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { FileText, Image, LayoutGrid, List, LucideIcon, Music, Plus, Search, Trash2 } from 'lucide-react';
 import { useWindowManager } from '@/features/desktop/WindowContext';
-import { useSettings } from '@/features/settings/useSettings';
-import { resolveAssetPath } from '@/utils/assetPath';
+import { getDocumentStore } from '@/features/editor/documentStore';
+import { FileItem, getFiles, Place, PLACES, selectFiles, SortKey, Sorting } from '@/features/files/files';
+import { getDisplayScale, useSettings } from '@/features/settings/useSettings';
+import { Notice, NoticeContent } from '@/components/shared/Notice';
+import { FOCUS_RING, PLAIN_BUTTON, TEXT_FIELD } from '@/components/shared/styles';
+import { ContextMenu, MenuAction } from './files/ContextMenu';
+import { DetailsPanel } from './files/DetailsPanel';
+import { FileList } from './files/FileList';
 
-interface VirtualFile {
-  name: string;
-  type: 'file' | 'folder';
-  size: string;
-  modified: string;
-  content?: string;
-  ext?: string;
-  url?: string;
-}
+const PLACE_ICONS: Record<Place, LucideIcon> = { Documents: FileText, Pictures: Image, Music };
+const PLACE_BUTTON = `flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left font-mono text-xs ${FOCUS_RING}`;
 
-interface DirectoryMap {
-  [path: string]: VirtualFile[];
-}
-
-const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
-
-const WALLPAPER_FILES: VirtualFile[] = [
-  {
-    name: 'blue_dragon_wallpaper_1920x1080_v3.webp',
-    type: 'file',
-    size: '49 KB',
-    modified: 'Nov 26 07:14',
-    ext: 'webp',
-    url: '/wallpapers/blue_dragon_wallpaper_1920x1080_v3.webp',
-  },
-  {
-    name: 'blue_dragon_wallpaper_1920x1080_dvalin_v3.webp',
-    type: 'file',
-    size: '32 KB',
-    modified: 'Nov 26 07:14',
-    ext: 'webp',
-    url: '/wallpapers/blue_dragon_wallpaper_1920x1080_dvalin_v3.webp',
-  },
-  {
-    name: 'blue_dragon_wallpaper_1920x1080_v4.webp',
-    type: 'file',
-    size: '36 KB',
-    modified: 'Nov 26 07:14',
-    ext: 'webp',
-    url: '/wallpapers/blue_dragon_wallpaper_1920x1080_v4.webp',
-  },
-  {
-    name: 'kame-house-dragon.webp',
-    type: 'file',
-    size: '186 KB',
-    modified: 'Nov 26 07:14',
-    ext: 'webp',
-    url: '/wallpapers/kame-house-dragon.webp',
-  },
-  {
-    name: 'winter-mountain.webp',
-    type: 'file',
-    size: '142 KB',
-    modified: 'Nov 26 07:14',
-    ext: 'webp',
-    url: '/wallpapers/winter-mountain.webp',
-  },
-  {
-    name: 'Bomb Girl (1)(1).webp',
-    type: 'file',
-    size: '261 KB',
-    modified: 'Nov 26 07:14',
-    ext: 'webp',
-    url: '/wallpapers/Bomb%20Girl%20(1)(1).webp',
-  },
-  {
-    name: 'd0eb505bfddcb621426c26200c269d59.webp',
-    type: 'file',
-    size: '91 KB',
-    modified: 'Nov 26 07:14',
-    ext: 'webp',
-    url: '/wallpapers/d0eb505bfddcb621426c26200c269d59.webp',
-  },
-  {
-    name: '04005cd9595918388985a8bf1cba433a.webp',
-    type: 'file',
-    size: '172 KB',
-    modified: 'Nov 26 07:14',
-    ext: 'webp',
-    url: '/wallpapers/04005cd9595918388985a8bf1cba433a.webp',
-  },
-  {
-    name: 'makima.webp',
-    type: 'file',
-    size: '86 KB',
-    modified: 'Nov 26 07:14',
-    ext: 'webp',
-    url: '/wallpapers/makima.webp',
-  },
-];
-
-const INITIAL_FS: DirectoryMap = {
-  '/home/tc': [
-    { name: 'Wallpapers', type: 'folder', size: '1.1 MB', modified: 'Nov 26 07:14' },
-    { name: 'Documents', type: 'folder', size: '4 KB', modified: 'Nov 21 18:20' },
-    { name: 'Journal', type: 'folder', size: '4 KB', modified: 'Nov 21 19:15' },
-    { name: 'ReadMe.txt', type: 'file', size: '1.2 KB', modified: 'Nov 21 20:00', ext: 'txt' },
-    { name: '.profile', type: 'file', size: '480 B', modified: 'Nov 21 12:00', ext: 'sh' },
-    { name: '.ashrc', type: 'file', size: '256 B', modified: 'Nov 21 12:00', ext: 'sh' },
-  ],
-  '/home/tc/Wallpapers': WALLPAPER_FILES,
-  '/wallpapers': WALLPAPER_FILES,
-  '/home/tc/Documents': [
-    { name: 'welcome_guide.txt', type: 'file', size: '2.4 KB', modified: 'Nov 21 18:22', ext: 'txt' },
-    { name: 'cheatsheet.txt', type: 'file', size: '1.8 KB', modified: 'Nov 21 18:30', ext: 'txt' },
-    { name: 'kernel_notes.txt', type: 'file', size: '3.1 KB', modified: 'Nov 21 18:45', ext: 'txt' },
-  ],
-  '/home/tc/Journal': [
-    { name: "Durin's Journal.txt", type: 'file', size: '1.5 KB', modified: 'Nov 21 19:15', ext: 'txt' },
-    { name: 'ideas.txt', type: 'file', size: '890 B', modified: 'Nov 21 19:40', ext: 'txt' },
-  ],
-  '/etc': [
-    { name: 'hostname', type: 'file', size: '4 B', modified: 'Nov 21 00:00', ext: 'conf' },
-    { name: 'hosts', type: 'file', size: '158 B', modified: 'Nov 21 00:00', ext: 'conf' },
-    { name: 'passwd', type: 'file', size: '512 B', modified: 'Nov 21 00:00', ext: 'conf' },
-    { name: 'fstab', type: 'file', size: '340 B', modified: 'Nov 21 00:00', ext: 'conf' },
-  ],
-  '/tmp': [
-    { name: 'v86-state.log', type: 'file', size: '4.8 KB', modified: 'Nov 21 20:09', ext: 'log' },
-    { name: 'xorg.log', type: 'file', size: '12.4 KB', modified: 'Nov 21 20:09', ext: 'log' },
-  ],
-  '/trash': [
-    { name: 'old_draft.txt', type: 'file', size: '340 B', modified: 'Nov 20 14:10', ext: 'txt' },
-  ],
-};
+const ViewButton: React.FC<{ label: string; isPressed: boolean; onClick: () => void; children: React.ReactNode }> = ({ label, isPressed, onClick, children }) => (
+  <button
+    type="button"
+    aria-label={label}
+    title={label}
+    aria-pressed={isPressed}
+    onClick={onClick}
+    className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-white hover:bg-white/15 ${FOCUS_RING} ${isPressed ? 'bg-white/20' : ''}`}
+  >
+    {children}
+  </button>
+);
 
 export const FileExplorerApp: React.FC = () => {
   const { openWindow } = useWindowManager();
-  const { setWallpaper } = useSettings();
-  const [currentPath, setCurrentPath] = useState<string>('/home/tc');
-  const [history, setHistory] = useState<string[]>(['/home/tc']);
-  const [historyIndex, setHistoryIndex] = useState<number>(0);
-  const [selectedFile, setSelectedFile] = useState<VirtualFile | null>(null);
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const { settings, setWallpaper } = useSettings();
+  const store = getDocumentStore();
+  const { documents, trash } = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const [place, setPlace] = useState<Place>('Documents');
+  const [search, setSearch] = useState<string>('');
+  const [sorting, setSorting] = useState<Sorting>({ key: 'name', isDescending: false });
+  const [isGrid, setIsGrid] = useState<boolean>(true);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{ item: FileItem; position: { x: number; y: number } } | null>(null);
+  const [notice, setNotice] = useState<NoticeContent | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
-  const navigateTo = (path: string) => {
-    if (path === currentPath) return;
-    const newHist = history.slice(0, historyIndex + 1);
-    newHist.push(path);
-    setHistory(newHist);
-    setHistoryIndex(newHist.length - 1);
-    setCurrentPath(path);
-    setSelectedFile(null);
-  };
+  const files = useMemo(() => getFiles(documents), [documents]);
+  const items = useMemo(() => selectFiles(files, place, search, sorting), [files, place, search, sorting]);
+  const selected = items.find(({ id }) => id === selectedId);
 
-  const handleBack = () => {
-    if (historyIndex > 0) {
-      setHistoryIndex(historyIndex - 1);
-      setCurrentPath(history[historyIndex - 1]);
-      setSelectedFile(null);
+  const getActions = (item: FileItem): MenuAction[] => {
+    if (item.type === 'track') return [{ label: 'Put in the Music Player', onChoose: () => openWindow('music', item.track.id) }];
+    if (item.type === 'picture') {
+      const setAsWallpaper = (): void => {
+        const previous = settings.wallpaper;
+        setWallpaper(item.wallpaper.url);
+        setNotice({ text: `${item.name} is now your wallpaper`, undo: () => setWallpaper(previous) });
+      };
+      return [{ label: 'Set as wallpaper', onChoose: setAsWallpaper }];
     }
+    const { id, title, isBuiltIn, isEdited } = item.document;
+    const actions: MenuAction[] = [
+      { label: 'Open', onChoose: () => openWindow('text-editor', id) },
+      { label: 'Rename', onChoose: () => setRenamingId(item.id) },
+    ];
+    if (!isBuiltIn) actions.push({ label: 'Delete', onChoose: () => setNotice({ text: `${title} is in the Trash`, undo: store.remove(id) }) });
+    else if (isEdited) actions.push({ label: 'Restore the original', onChoose: () => setNotice({ text: `Restored the original ${title}`, undo: store.restoreOriginal(id) }) });
+    return actions;
   };
 
-  const handleForward = () => {
-    if (historyIndex < history.length - 1) {
-      setHistoryIndex(historyIndex + 1);
-      setCurrentPath(history[historyIndex + 1]);
-      setSelectedFile(null);
-    }
+  const choose = (item: FileItem, label: string): void => getActions(item).find((action) => action.label === label)?.onChoose();
+  const open = (item: FileItem): void => getActions(item)[0].onChoose();
+
+  const createDocument = (): void => {
+    setPlace('Documents');
+    setSearch('');
+    const id = `document:${store.create()}`;
+    setSelectedId(id);
+    setRenamingId(id);
   };
 
-  const handleItemClick = (item: VirtualFile) => {
-    setSelectedFile(item);
+  const openMenu = (item: FileItem, event: React.MouseEvent): void => {
+    event.preventDefault();
+    const root = rootRef.current?.getBoundingClientRect();
+    if (!root) return;
+    const scale = getDisplayScale();
+    setSelectedId(item.id);
+    setMenu({ item, position: { x: (event.clientX - root.left) / scale, y: (event.clientY - root.top) / scale } });
   };
 
-  const handleApplyWallpaper = (item: VirtualFile) => {
-    const targetUrl = item.url || `/wallpapers/${encodeURIComponent(item.name)}`;
-    setWallpaper(targetUrl);
+  const handleKeyDown = (event: React.KeyboardEvent): void => {
+    if (!selected || !(event.target instanceof HTMLElement) || event.target.getAttribute('role') !== 'option') return;
+    if (event.key === 'Enter') open(selected);
+    else if (event.key === 'F2') choose(selected, 'Rename');
+    else if (event.key === 'Delete') choose(selected, 'Delete');
+    else return;
+    event.preventDefault();
   };
 
-  const handleItemDoubleClick = (item: VirtualFile) => {
-    if (item.type === 'folder') {
-      const newPath = currentPath === '/' ? `/${item.name}` : `${currentPath}/${item.name}`;
-      if (INITIAL_FS[newPath]) {
-        navigateTo(newPath);
-      }
-    } else if (
-      item.ext === 'jpg' ||
-      item.ext === 'png' ||
-      item.ext === 'jpeg' ||
-      item.ext === 'webp'
-    ) {
-      // Double click to change desktop wallpaper
-      handleApplyWallpaper(item);
-    } else {
-      // Open in text editor
-      openWindow('text-editor');
-    }
-  };
-
-  const currentItems = (INITIAL_FS[currentPath] || []).filter((item) =>
-    item.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const sort = (key: SortKey): void => setSorting({ key, isDescending: sorting.key === key && !sorting.isDescending });
 
   return (
-    <div className="flex flex-col h-full w-full bg-slate-900 text-slate-100 font-sans select-none overflow-hidden">
-      {/* Top Navigation Bar */}
-      <div className="h-10 px-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between shrink-0 space-x-2">
-        <div className="flex items-center space-x-1">
-          <button
-            type="button"
-            onClick={handleBack}
-            disabled={historyIndex === 0}
-            className="p-1.5 rounded hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent text-slate-300 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={handleForward}
-            disabled={historyIndex >= history.length - 1}
-            className="p-1.5 rounded hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent text-slate-300 cursor-pointer"
-          >
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
+    <div ref={rootRef} onKeyDown={handleKeyDown} className="files relative flex h-full w-full select-none flex-col overflow-hidden bg-tide-deep text-tide-ice">
+      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-tide-line bg-tide-bar px-3">
+        <h1 className="min-w-0 flex-1 truncate font-mono text-xs font-bold text-white">{search.trim() ? 'Search in all places' : place}</h1>
+        <label className="relative">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-tide-mist" aria-hidden="true" />
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search" aria-label="Search files" className={`${TEXT_FIELD} h-7 w-44 pl-8`} />
+        </label>
+        <select
+          value={sorting.key}
+          aria-label="Sort by"
+          onChange={(event) => setSorting({ key: event.target.value as SortKey, isDescending: false })}
+          className={`h-7 cursor-pointer rounded-lg border border-tide-line bg-tide-abyss px-1.5 text-xs text-tide-ice ${FOCUS_RING}`}
+        >
+          <option value="name">Sort by name</option>
+          <option value="kind">Sort by kind</option>
+          <option value="size">Sort by size</option>
+        </select>
+        <ViewButton label="Show as icons" isPressed={isGrid} onClick={() => setIsGrid(true)}><LayoutGrid className="h-4 w-4" /></ViewButton>
+        <ViewButton label="Show as a list" isPressed={!isGrid} onClick={() => setIsGrid(false)}><List className="h-4 w-4" /></ViewButton>
+      </div>
 
-        {/* Path Breadcrumbs */}
-        <div className="flex-1 flex items-center px-2 py-1 bg-slate-900 border border-slate-800 rounded font-mono text-xs text-slate-300 overflow-x-auto">
-          <span className="text-slate-500 mr-1.5">Path:</span>
-          {currentPath
-            .split('/')
-            .filter(Boolean)
-            .map((part, idx, arr) => (
-              <React.Fragment key={idx}>
-                <span
-                  onClick={() => {
-                    const target = '/' + arr.slice(0, idx + 1).join('/');
-                    if (INITIAL_FS[target]) navigateTo(target);
-                  }}
-                  className="hover:underline cursor-pointer text-sky-400 font-medium"
-                >
-                  {part}
-                </span>
-                {idx < arr.length - 1 && (
-                  <ChevronRight className="w-3 h-3 mx-0.5 text-slate-600 inline" />
-                )}
-              </React.Fragment>
-            ))}
-        </div>
+      <div className="flex min-h-0 flex-1">
+        <nav aria-label="Places" className="flex w-44 shrink-0 flex-col gap-1 border-r border-tide-line bg-tide-abyss p-2">
+          {PLACES.map((name) => {
+            const Icon = PLACE_ICONS[name];
+            const isCurrent = name === place && !search.trim();
+            return (
+              <button
+                key={name}
+                type="button"
+                aria-current={isCurrent || undefined}
+                onClick={() => {
+                  setPlace(name);
+                  setSearch('');
+                }}
+                className={`${PLACE_BUTTON} ${isCurrent ? 'bg-tide-bar font-bold text-white' : 'hover:bg-white/5'}`}
+              >
+                <Icon className={`h-4 w-4 shrink-0 ${isCurrent ? 'text-accent' : 'text-tide-glow'}`} aria-hidden="true" />
+                {name}
+              </button>
+            );
+          })}
+          <button type="button" onClick={() => openWindow('trash')} className={`${PLACE_BUTTON} hover:bg-white/5`}>
+            <Trash2 className="h-4 w-4 shrink-0 text-tide-glow" aria-hidden="true" />
+            Trash
+            {trash.length > 0 && <span className="ml-auto text-tide-mist">{trash.length}</span>}
+          </button>
+          <button type="button" onClick={createDocument} className={`${PLAIN_BUTTON} mt-auto`}>
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            New document
+          </button>
+        </nav>
 
-        {/* Search */}
-        <div className="flex items-center px-2 py-1 bg-slate-900 border border-slate-800 rounded text-xs text-slate-300 w-44">
-          <Search className="w-3 h-3 text-slate-500 mr-1.5 shrink-0" />
-          <input
-            type="text"
-            placeholder="Search files..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="bg-transparent outline-none w-full text-xs font-sans text-slate-200"
+        {items.length === 0 ? (
+          <p className="flex flex-1 items-center justify-center p-6 text-center text-xs text-tide-mist">
+            Nothing is called &ldquo;{search.trim()}&rdquo;. Try fewer letters.
+          </p>
+        ) : (
+          <FileList
+            items={items}
+            selectedId={selectedId}
+            renamingId={renamingId}
+            isGrid={isGrid}
+            sorting={sorting}
+            onSort={sort}
+            onSelect={setSelectedId}
+            onOpen={open}
+            onMenu={openMenu}
+            onRenamed={(item, title) => {
+              setRenamingId(null);
+              if (title !== null && title !== item.name && item.type === 'document') store.update(item.document.id, { title });
+            }}
           />
-        </div>
+        )}
+        {selected && <DetailsPanel item={selected} actions={getActions(selected)} />}
       </div>
 
-      {/* Main Area: Sidebar + Grid */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Sidebar */}
-        <div className="w-44 py-3 bg-slate-950/80 border-r border-slate-800 flex flex-col space-y-1 px-2 shrink-0 text-xs">
-          <div className="text-[10px] font-bold uppercase text-slate-500 px-2 mb-1">
-            Places
-          </div>
-          <button
-            type="button"
-            onClick={() => navigateTo('/home/tc')}
-            className={`flex items-center space-x-2 px-2 py-1.5 rounded cursor-pointer ${
-              currentPath === '/home/tc'
-                ? 'bg-sky-600 text-white font-medium'
-                : 'text-slate-300 hover:bg-slate-850'
-            }`}
-          >
-            <Home className="w-3.5 h-3.5 text-amber-400" />
-            <span>Home</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigateTo('/home/tc/Wallpapers')}
-            className={`flex items-center space-x-2 px-2 py-1.5 rounded cursor-pointer ${
-              currentPath === '/home/tc/Wallpapers'
-                ? 'bg-sky-600 text-white font-medium'
-                : 'text-slate-300 hover:bg-slate-850'
-            }`}
-          >
-            <ImageIcon className="w-3.5 h-3.5 text-pink-400" />
-            <span>Wallpapers</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigateTo('/home/tc/Documents')}
-            className={`flex items-center space-x-2 px-2 py-1.5 rounded cursor-pointer ${
-              currentPath === '/home/tc/Documents'
-                ? 'bg-sky-600 text-white font-medium'
-                : 'text-slate-300 hover:bg-slate-850'
-            }`}
-          >
-            <Folder className="w-3.5 h-3.5 text-sky-400" />
-            <span>Documents</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigateTo('/home/tc/Journal')}
-            className={`flex items-center space-x-2 px-2 py-1.5 rounded cursor-pointer ${
-              currentPath === '/home/tc/Journal'
-                ? 'bg-sky-600 text-white font-medium'
-                : 'text-slate-300 hover:bg-slate-850'
-            }`}
-          >
-            <FileText className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Journal</span>
-          </button>
-
-          <div className="text-[10px] font-bold uppercase text-slate-500 px-2 mt-4 mb-1">
-            System
-          </div>
-          <button
-            type="button"
-            onClick={() => navigateTo('/etc')}
-            className={`flex items-center space-x-2 px-2 py-1.5 rounded cursor-pointer ${
-              currentPath === '/etc'
-                ? 'bg-sky-600 text-white font-medium'
-                : 'text-slate-300 hover:bg-slate-850'
-            }`}
-          >
-            <HardDrive className="w-3.5 h-3.5 text-slate-400" />
-            <span>/etc</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigateTo('/tmp')}
-            className={`flex items-center space-x-2 px-2 py-1.5 rounded cursor-pointer ${
-              currentPath === '/tmp'
-                ? 'bg-sky-600 text-white font-medium'
-                : 'text-slate-300 hover:bg-slate-850'
-            }`}
-          >
-            <HardDrive className="w-3.5 h-3.5 text-purple-400" />
-            <span>/tmp</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigateTo('/trash')}
-            className={`flex items-center space-x-2 px-2 py-1.5 rounded cursor-pointer ${
-              currentPath === '/trash'
-                ? 'bg-sky-600 text-white font-medium'
-                : 'text-slate-300 hover:bg-slate-850'
-            }`}
-          >
-            <Trash2 className="w-3.5 h-3.5 text-rose-400" />
-            <span>Trash</span>
-          </button>
-        </div>
-
-        {/* Grid of Files */}
-        <div className="flex-1 p-4 overflow-y-auto bg-slate-900 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3 content-start">
-          {currentItems.map((item) => (
-            <div
-              key={item.name}
-              onClick={() => handleItemClick(item)}
-              onDoubleClick={() => handleItemDoubleClick(item)}
-              className={`group flex flex-col items-center p-2 rounded-lg cursor-pointer transition-colors text-center ${
-                selectedFile?.name === item.name
-                  ? 'bg-sky-600/30 border border-sky-500/50 text-white'
-                  : 'hover:bg-slate-800/60 text-slate-200'
-              }`}
-            >
-              <div className="w-14 h-14 flex items-center justify-center mb-1 relative pointer-events-none select-none">
-                {item.type === 'folder' ? (
-                  <Folder className="w-12 h-12 text-amber-400 drop-shadow" />
-                ) : IMAGE_EXTENSIONS.includes(item.ext ?? '') ? (
-                  <div className="w-14 h-14 rounded-lg overflow-hidden border border-slate-700 bg-slate-950 flex items-center justify-center shadow-md relative group-hover:border-sky-400 transition-all pointer-events-none select-none">
-                    <img
-                      src={resolveAssetPath(item.url || `/wallpapers/${encodeURIComponent(item.name)}`)}
-                      alt={item.name}
-                      draggable={false}
-                      className="w-full h-full object-cover pointer-events-none select-none"
-                      loading="lazy"
-                    />
-                  </div>
-                ) : item.ext === 'sh' ? (
-                  <FileCode className="w-10 h-10 text-emerald-400 drop-shadow" />
-                ) : (
-                  <FileText className="w-10 h-10 text-sky-300 drop-shadow" />
-                )}
-              </div>
-              <span className="text-xs font-mono font-medium truncate max-w-full pointer-events-none select-none">
-                {item.name}
-              </span>
-              <span className="text-[10px] text-slate-500 font-mono mt-0.5 pointer-events-none select-none">
-                {item.size}
-              </span>
-            </div>
-          ))}
-          {currentItems.length === 0 && (
-            <div className="col-span-full py-12 text-center text-xs text-slate-500 italic">
-              Folder is empty
-            </div>
-          )}
-        </div>
+      <div className="flex h-7 shrink-0 items-center border-t border-tide-line bg-tide-bar px-3 text-[11px]">
+        {items.length} {items.length === 1 ? 'file' : 'files'}
       </div>
 
-      {/* Bottom Status Bar */}
-      <div className="h-6 px-3 bg-slate-950 border-t border-slate-800 flex items-center justify-between text-[10px] font-mono text-slate-500 shrink-0">
-        <span>{currentItems.length} items</span>
-        <span>Ready</span>
-      </div>
+      {menu && <ContextMenu position={menu.position} actions={getActions(menu.item)} onClose={() => setMenu(null)} />}
+      {notice && <Notice notice={notice} onClose={() => setNotice(null)} />}
     </div>
   );
 };

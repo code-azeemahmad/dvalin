@@ -49,7 +49,7 @@ describe('TextEditorApp', () => {
     await visit();
     click('Untitled.txt');
     expect(text().value).toBe('remember me');
-    expect(container.textContent).toContain('Saved in this browser');
+    expect(container.textContent).toContain('Saved');
   });
 
   it('renames a document, and brings a deleted one back', async () => {

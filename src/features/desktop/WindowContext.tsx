@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import { WindowState } from './types';
 import { APP_REGISTRY } from './appRegistry';
-import { fitToArea, getDesktopArea } from './desktopArea';
+import { centerInArea, fitToArea, getDesktopArea } from './desktopArea';
+import { trackLaunchPoint } from './launchPoint';
 import { getDisplayScale } from '@/features/settings/useSettings';
 import { EmulatorManager } from '@/features/emulator/EmulatorManager';
 
@@ -34,7 +35,7 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isOpen: false,
         isMinimized: false,
         isMaximized: false,
-        position: desktopApp.defaultPosition || { x: 30, y: 20 },
+        position: { x: 40, y: 30 },
         size: desktopApp.defaultSize,
         minSize: { width: 640, height: 480 },
         zIndex: 10,
@@ -45,6 +46,8 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const [activeWindowId, setActiveWindowId] = useState<string | null>(null);
   const zIndexCounter = useRef<number>(20);
+
+  useEffect(trackLaunchPoint, []);
 
   const focusWindow = useCallback((id: string) => {
     zIndexCounter.current += 1;
@@ -73,6 +76,7 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         console.warn(`App ID "${appId}" not found in APP_REGISTRY`);
         return '';
       }
+      if (app.isHidden) return '';
 
       const area = getDesktopArea(getDisplayScale());
 
@@ -130,11 +134,6 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const newId = `win-${appId}-${Date.now().toString(36)}`;
       const newZ = ++zIndexCounter.current;
 
-      // Stagger position
-      const offset = (windows.length % 6) * 24;
-      const posX = (app.defaultPosition?.x || 100) + offset;
-      const posY = (app.defaultPosition?.y || 60) + offset;
-
       const newWindow: WindowState = {
         id: newId,
         appId,
@@ -143,9 +142,9 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isOpen: true,
         isMinimized: false,
         isMaximized: false,
-        ...fitToArea({ x: posX, y: posY }, app.defaultSize, area),
+        ...centerInArea(app.defaultSize, area, windows.filter(({ isOpen, isMinimized }) => isOpen && !isMinimized).length),
         ...(documentId ? { document: { id: documentId } } : {}),
-        minSize: { width: 400, height: 300 },
+        minSize: { width: 320, height: 300 },
         zIndex: newZ,
         isFocused: true,
       };
@@ -186,8 +185,6 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   const maximizeWindow = useCallback((id: string) => {
-    const area = getDesktopArea(getDisplayScale());
-
     setWindows((prev) =>
       prev.map((win) => {
         if (win.id === id) {
@@ -197,10 +194,6 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             isMinimized: false,
             isFocused: true,
             zIndex: ++zIndexCounter.current,
-            prevPosition: { ...win.position },
-            prevSize: { ...win.size },
-            position: { x: 0, y: 0 },
-            size: area,
           };
         }
         return win.isFocused ? { ...win, isFocused: false } : win;
@@ -213,16 +206,12 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setWindows((prev) =>
       prev.map((win) => {
         if (win.id === id) {
-          const restoredPos = win.prevPosition || { x: 80, y: 60 };
-          const restoredSize = win.prevSize || { width: 800, height: 600 };
           return {
             ...win,
             isMaximized: false,
             isMinimized: false,
             isFocused: true,
             zIndex: ++zIndexCounter.current,
-            position: restoredPos,
-            size: restoredSize,
           };
         }
         return win.isFocused ? { ...win, isFocused: false } : win;

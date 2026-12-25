@@ -41,7 +41,7 @@ const Line = memo<LineProps>(({ number, text, isCurrent, isPaper, marks, activeM
     const isActive = mark === activeMark;
     parts.push(
       text.slice(position, start),
-      <mark key={mark} data-active={isActive || undefined} className={`rounded-sm text-transparent ${isActive ? 'bg-[#f5792a]/80' : 'bg-[#ffd75e]/50'}`}>
+      <mark key={mark} data-active={isActive || undefined} className={`rounded-sm text-transparent ${isActive ? 'bg-[#f5792a]/80' : 'bg-accent/50'}`}>
         {text.slice(start, end)}
       </mark>
     );

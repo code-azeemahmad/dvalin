@@ -46,6 +46,35 @@ describe('document store', () => {
     expect(store.getSnapshot().documents[0]).toMatchObject({ content: 'original', isEdited: false });
   });
 
+  it('keeps deleted documents in the trash until it is emptied', () => {
+    const store = open();
+    const first = store.create('1.txt', 'one');
+    const second = store.create('2.txt', 'two');
+    store.remove(first);
+    store.remove(second);
+    expect(open().getSnapshot().trash.map((d) => [d.title, d.content])).toEqual([['2.txt', 'two'], ['1.txt', 'one']]);
+    store.create('1.txt', 'newer');
+    store.restoreFromTrash(first);
+    expect(store.getSnapshot().documents.at(-1)).toMatchObject({ id: first, title: '1 2.txt', content: 'one' });
+    store.emptyTrash();
+    expect(open().getSnapshot().trash).toEqual([]);
+    expect(open().getSnapshot().documents).toHaveLength(3);
+  });
+
+  it('takes a document out of the trash once, however it comes back', () => {
+    const store = open();
+    const undo = store.remove(store.create('1.txt', 'one'));
+    undo();
+    expect(store.getSnapshot().trash).toEqual([]);
+    const id = store.getSnapshot().documents[1].id;
+    const undoAgain = store.remove(id);
+    store.restoreFromTrash(id);
+    undoAgain();
+    expect(store.getSnapshot().documents).toHaveLength(2);
+    store.restoreFromTrash('unknown');
+    expect(store.getSnapshot().documents).toHaveLength(2);
+  });
+
   it('never deletes a built-in document and ignores an empty name', () => {
     const store = open();
     store.remove('readme');

@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { WindowProvider, useWindowManager } from '@/features/desktop/WindowContext';
 import { useSettings } from '@/features/settings/useSettings';
 import { WindowState } from '@/features/desktop/types';
-import { WALLPAPER_OPTIONS } from '@/features/desktop/appRegistry';
+import { getTheme, getThemeVariables } from '@/features/desktop/themes';
 import { useEmulator } from '@/features/emulator/useEmulator';
 import { DesktopWindow } from './DesktopWindow';
 import { BootingScreen } from '@/components/retro/BootingScreen';
@@ -26,53 +26,23 @@ import { ExperimentsApp } from '@/features/experiments/components/ExperimentsApp
 import { LinuxDesktopApp } from '@/components/applications/LinuxDesktopApp';
 import { resolveAssetPath } from '@/utils/assetPath';
 
-const resolveWallpaperStyle = (wallpaper: string): React.CSSProperties | undefined => {
-  if (!wallpaper) {
-    return {
-      backgroundImage: `url('${resolveAssetPath('wallpapers/blue_dragon_wallpaper_1920x1080_v3.webp')}')`,
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-      backgroundRepeat: 'no-repeat',
-    };
-  }
-
-  if (wallpaper === 'slate-mesh') {
-    return {
-      backgroundImage: `url('${resolveAssetPath('assets/images/desktop_screen.webp')}')`,
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-      backgroundRepeat: 'no-repeat',
-    };
-  }
-
-  if (wallpaper.startsWith('/') || wallpaper.startsWith('http') || wallpaper.includes('.')) {
-    let cleanUrl = wallpaper;
-    try {
-      cleanUrl = encodeURI(decodeURI(wallpaper));
-    } catch {
-      cleanUrl = wallpaper;
-    }
-    const resolvedUrl = resolveAssetPath(cleanUrl);
-    return {
-      backgroundImage: `url("${resolvedUrl}")`,
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-      backgroundRepeat: 'no-repeat',
-    };
-  }
-
-  return undefined;
-};
-
 const DesktopContent: React.FC = () => {
   const { windows } = useWindowManager();
   const { settings } = useSettings();
+  const { displayScale, theme, wallpaper } = settings;
+
+  // On the root element, so the page behind the desktop and its scroll bars follow the theme too
+  useLayoutEffect(() => {
+    for (const [name, value] of Object.entries(getThemeVariables(getTheme(theme)))) {
+      document.documentElement.style.setProperty(name, String(value));
+    }
+  }, [theme]);
   const { bootWithSnapshotFastResume } = useEmulator();
 
   // Screen state machine: booting -> signin -> desktop
   const [screenState, setScreenState] = useState<'booting' | 'signin' | 'desktop'>('booting');
 
-  // Fast resume emulator from snapshot or boot during booting screen so guest Linux is warmed up and ready
+  // Started during the boot screen, so the Terminal is ready sooner
   // Only once: a VM the user shuts down later must stay off
   const hasStartedRef = useRef<boolean>(false);
   useEffect(() => {
@@ -104,65 +74,40 @@ const DesktopContent: React.FC = () => {
         return <AboutApp />;
       case 'music':
       case 'music-player':
-        return <MusicPlayerApp />;
+        return <MusicPlayerApp document={document} />;
       case 'os-lab':
         return <ExperimentsApp />;
       case 'linux-desktop':
         return <LinuxDesktopApp />;
       default:
-        return (
-          <div className="p-4 text-xs text-slate-400 font-mono">
-            Unknown application ID: {appId}
-          </div>
-        );
+        return null;
     }
   };
 
+  const isCovered = windows.some(({ isOpen, isMinimized, isMaximized }) => isOpen && !isMinimized && isMaximized);
+
   return (
     <div
-      className="relative flex flex-col h-screen w-screen bg-slate-950 text-slate-100 overflow-hidden font-sans select-none"
+      className="relative flex select-none flex-col overflow-hidden bg-tide-abyss font-sans text-tide-ice"
       style={{
-        transform: settings.displayScale !== 1 ? `scale(${settings.displayScale})` : undefined,
+        transform: displayScale !== 1 ? `scale(${displayScale})` : undefined,
         transformOrigin: 'top left',
-        width: settings.displayScale !== 1 ? `${100 / settings.displayScale}vw` : '100vw',
-        height: settings.displayScale !== 1 ? `${100 / settings.displayScale}vh` : '100vh',
+        width: `${100 / displayScale}vw`,
+        height: `${100 / displayScale}vh`,
       }}
     >
-      {/* 1. Booting Screen */}
-      {screenState === 'booting' && (
-        <BootingScreen onComplete={() => setScreenState('signin')} />
-      )}
-
-      {/* 2. User Sign-in Screen */}
-      {screenState === 'signin' && (
-        <UserSignInScreen onSignIn={() => setScreenState('desktop')} />
-      )}
-
-      {/* 3. GUI Desktop Screen */}
+      {screenState === 'booting' && <BootingScreen onComplete={() => setScreenState('signin')} />}
+      {screenState === 'signin' && <UserSignInScreen onSignIn={() => setScreenState('desktop')} />}
       {screenState === 'desktop' && (
         <div
-          className={`relative flex-1 flex flex-col h-full w-full overflow-hidden transition-all duration-300 ${
-            WALLPAPER_OPTIONS.find((w) => w.id === settings.wallpaper)?.className || 'bg-cover bg-center'
-          }`}
-          style={resolveWallpaperStyle(settings.wallpaper)}
+          className="relative flex h-full w-full flex-1 flex-col overflow-hidden bg-cover bg-center"
+          style={{ backgroundImage: `url("${resolveAssetPath(wallpaper)}")` }}
         >
-          {/* Dedicated Wallpaper Background Layer */}
-          <div
-            className={`absolute inset-0 pointer-events-none transition-all duration-300 z-0 ${
-              WALLPAPER_OPTIONS.find((w) => w.id === settings.wallpaper)?.className || 'bg-cover bg-center'
-            }`}
-            style={resolveWallpaperStyle(settings.wallpaper)}
-          />
-
-          {/* Top Menu Bar */}
           <TopMenuBar />
 
-          {/* Desktop Area */}
-          <main className="flex-1 relative overflow-hidden z-10">
-            {/* Desktop Icons (Left & Right) */}
+          {/* A maximized window lies over the menu bar */}
+          <main className={`relative flex-1 overflow-hidden ${isCovered ? 'z-50' : 'z-10'}`}>
             <RetroDesktopIcons />
-
-            {/* Application Windows Layer */}
             {windows
               .filter((win) => win.isOpen)
               .map((win) => (
@@ -172,7 +117,6 @@ const DesktopContent: React.FC = () => {
               ))}
           </main>
 
-          {/* Centered Floating Bottom Dock */}
           <RetroDock />
         </div>
       )}

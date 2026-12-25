@@ -1,3 +1,5 @@
+import type { ThemeId } from './themes';
+
 export interface WindowPosition {
   x: number;
   y: number;
@@ -15,6 +17,7 @@ export interface WindowState {
   iconName: string;
   isOpen: boolean;
   isMinimized: boolean;
+  /** Covers the whole screen; position and size stay those to return to. */
   isMaximized: boolean;
   position: WindowPosition;
   size: WindowSize;
@@ -23,8 +26,6 @@ export interface WindowState {
   isFocused: boolean;
   /** What the app was asked to show. A new object is made for every request. */
   document?: { id: string };
-  prevPosition?: WindowPosition;
-  prevSize?: WindowSize;
 }
 
 export type AppCategory = 'system' | 'guest' | 'tools';
@@ -37,27 +38,21 @@ export interface AppDefinition {
   category: AppCategory;
   description: string;
   defaultSize: WindowSize;
-  defaultPosition?: WindowPosition;
   isSingleton?: boolean;
   target?: AppTarget;
   guestCommand?: string;
   requiresGuestRunning?: boolean;
-}
-
-export type WallpaperId = 'slate-mesh' | 'deep-cosmos' | 'cyber-terminal' | 'aurora-borealis' | (string & {});
-
-export interface WallpaperOption {
-  id: WallpaperId;
-  name: string;
-  className: string;
-  previewColor: string;
-  description: string;
+  /** Kept in the code, but it cannot be opened. */
+  isHidden?: boolean;
 }
 
 export interface HostSettings {
-  wallpaper: WallpaperId;
+  /** The address of the picture */
+  wallpaper: string;
   displayScale: number;
-  theme: 'dark' | 'midnight';
+  /** Set once the user has chosen a scale */
+  _customScaleSet?: boolean;
+  theme: ThemeId;
   autoCaptureMouse: boolean;
   /** 0 to 100 */
   volume: number;

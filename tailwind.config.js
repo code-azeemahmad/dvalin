@@ -1,3 +1,5 @@
+const fromTheme = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
@@ -15,18 +17,19 @@ export default {
           text: '#f8fafc',
           muted: '#94a3b8',
         },
-        // Taken from the menu bar, the dragon wallpaper and the dock tiles
+        // Set by the desktop theme: src/features/desktop/themes.ts
         tide: {
-          abyss: '#041019',
-          deep: '#071c29',
-          bar: '#0b3349',
-          line: '#1d5570',
-          glow: '#43b3cf',
-          mist: '#93bdca',
-          ice: '#d3f1f7',
+          abyss: fromTheme('abyss'),
+          deep: fromTheme('deep'),
+          bar: fromTheme('bar'),
+          line: fromTheme('line'),
+          glow: fromTheme('glow'),
+          mist: fromTheme('mist'),
+          ice: fromTheme('ice'),
         },
-        porcelain: '#e8eee4',
-        ink: '#15202b',
+        porcelain: fromTheme('porcelain'),
+        ink: fromTheme('ink'),
+        accent: fromTheme('accent'),
       }
     },
   },
