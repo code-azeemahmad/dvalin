@@ -1,5 +1,6 @@
-import { Terminal } from '@xterm/xterm';
+import { type ITheme, Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
+import type { Palette } from '@/features/desktop/themes';
 import type { EmulatorManager } from '../EmulatorManager';
 
 const RESIZE_DELAY_MS = 250;
@@ -8,10 +9,23 @@ const TERMINAL_OPTIONS = {
   fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
   fontSize: 13,
   scrollback: 5000,
-  theme: { background: '#000000', foreground: '#e2e8f0', cursor: '#34d399' },
 };
 
 type TerminalSource = Pick<EmulatorManager, 'getTerminalPort' | 'getAgentPort' | 'runGuestCommand'>;
+
+export interface TerminalConnection {
+  setColors: (colors: ITheme) => void;
+  disconnect: () => void;
+}
+
+/** Text without a colour of its own gets the theme's; the 16 colours a program can choose stay as they are. */
+export const getTerminalColors = ({ abyss, ice, accent, line }: Palette): ITheme => ({
+  background: abyss,
+  foreground: ice,
+  cursor: accent,
+  cursorAccent: abyss,
+  selectionBackground: line,
+});
 
 /** Tells the guest how big the terminal is, over the other serial line, so nothing is typed into the shell. */
 function sendSize(source: TerminalSource, terminal: Terminal): void {
@@ -23,8 +37,8 @@ function sendSize(source: TerminalSource, terminal: Terminal): void {
   });
 }
 
-/** Draws the guest's ttyS0 inside `element`. Returns a function that disconnects it. */
-export function connectTerminal(element: HTMLElement, source: TerminalSource): () => void {
+/** Draws the guest's ttyS0 inside `element`. */
+export function connectTerminal(element: HTMLElement, source: TerminalSource): TerminalConnection {
   const port = source.getTerminalPort();
   const terminal = new Terminal(TERMINAL_OPTIONS);
   const fit = new FitAddon();
@@ -59,12 +73,17 @@ export function connectTerminal(element: HTMLElement, source: TerminalSource): (
   scheduleSize();
   terminal.focus();
 
-  return () => {
-    isConnected = false;
-    clearTimeout(resizeTimer);
-    observer.disconnect();
-    stopReady();
-    stopData();
-    terminal.dispose();
+  return {
+    setColors: (colors) => {
+      terminal.options.theme = colors;
+    },
+    disconnect: () => {
+      isConnected = false;
+      clearTimeout(resizeTimer);
+      observer.disconnect();
+      stopReady();
+      stopData();
+      terminal.dispose();
+    },
   };
 }

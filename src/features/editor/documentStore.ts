@@ -15,8 +15,15 @@ export interface EditorDocument extends StoredDocument {
   isEdited: boolean;
 }
 
+export interface DeletedDocument extends StoredDocument {
+  /** Milliseconds since 1970 */
+  deletedAt: number;
+}
+
 export interface DocumentsSnapshot {
   documents: readonly EditorDocument[];
+  /** Newest first */
+  trash: readonly DeletedDocument[];
   /** False when the browser refused to store the last change. */
   isSaved: boolean;
 }
@@ -29,12 +36,19 @@ function isStoredDocument(value: unknown): value is StoredDocument {
   return typeof id === 'string' && typeof title === 'string' && typeof content === 'string';
 }
 
-function readStored(storage: Pick<Storage, 'getItem'>): StoredDocument[] {
+function isDeletedDocument(value: unknown): value is DeletedDocument {
+  return isStoredDocument(value) && typeof (value as Partial<DeletedDocument>).deletedAt === 'number';
+}
+
+function readStored(storage: Pick<Storage, 'getItem'>): { documents: StoredDocument[]; trash: DeletedDocument[] } {
   try {
-    const parsed = JSON.parse(storage.getItem(DOCUMENTS_KEY) ?? '{}') as { documents?: unknown } | null;
-    return Array.isArray(parsed?.documents) ? parsed.documents.filter(isStoredDocument) : [];
+    const parsed = JSON.parse(storage.getItem(DOCUMENTS_KEY) ?? '{}') as { documents?: unknown; trash?: unknown } | null;
+    return {
+      documents: Array.isArray(parsed?.documents) ? parsed.documents.filter(isStoredDocument) : [],
+      trash: Array.isArray(parsed?.trash) ? parsed.trash.filter(isDeletedDocument) : [],
+    };
   } catch {
-    return []; // Unreadable storage: start with the originals
+    return { documents: [], trash: [] }; // Unreadable storage: start with the originals
   }
 }
 
@@ -51,13 +65,13 @@ export function createDocumentStore(originals: readonly StoredDocument[], storag
   const isOriginal = (id: string): boolean => originals.some((original) => original.id === id);
 
   const load = (): DocumentsSnapshot => {
-    const stored = readStored(storage);
+    const { documents: stored, trash } = readStored(storage);
     const builtIn = originals.map((original) => {
       const edited = stored.find(({ id }) => id === original.id);
       return { ...original, ...edited, isBuiltIn: true, isEdited: edited !== undefined };
     });
     const own = stored.filter(({ id }) => !isOriginal(id)).map((doc) => ({ ...doc, isBuiltIn: false, isEdited: true }));
-    return { documents: [...builtIn, ...own], isSaved: true };
+    return { documents: [...builtIn, ...own], trash, isSaved: true };
   };
 
   let snapshot = load();
@@ -67,15 +81,15 @@ export function createDocumentStore(originals: readonly StoredDocument[], storag
     listeners.forEach((listener) => listener());
   };
 
-  const save = (documents: readonly EditorDocument[]): void => {
+  const save = (documents: readonly EditorDocument[], trash = snapshot.trash): void => {
     const stored = documents.filter(({ isEdited }) => isEdited).map(({ id, title, content }) => ({ id, title, content }));
     let isSaved = true;
     try {
-      storage.setItem(DOCUMENTS_KEY, JSON.stringify({ documents: stored }));
+      storage.setItem(DOCUMENTS_KEY, JSON.stringify({ documents: stored, trash }));
     } catch {
       isSaved = false; // Full or blocked; the editor tells the user
     }
-    publish({ documents, isSaved });
+    publish({ documents, trash, isSaved });
   };
 
   const replace = (id: string, change: Partial<EditorDocument>): void =>
@@ -113,13 +127,31 @@ export function createDocumentStore(originals: readonly StoredDocument[], storag
       replace(id, { ...(newTitle && { title: newTitle }), ...(content !== undefined && { content }), isEdited: true });
     },
 
-    /** Returns a function that brings the document back. */
+    /** Moves the document to the trash. Returns a function that brings it back to its place. */
     remove(id: string): () => void {
       const index = snapshot.documents.findIndex((doc) => doc.id === id);
       const removed = snapshot.documents[index];
       if (!removed || removed.isBuiltIn) return () => undefined;
-      save(snapshot.documents.filter((doc) => doc.id !== id));
-      return () => save([...snapshot.documents.slice(0, index), removed, ...snapshot.documents.slice(index)]);
+      const { title, content } = removed;
+      const rest = snapshot.documents.filter((doc) => doc.id !== id);
+      save(rest, [{ id, title, content, deletedAt: Date.now() }, ...snapshot.trash]);
+      return () => {
+        if (snapshot.documents.some((doc) => doc.id === id)) return; // Already restored from the trash
+        const { documents, trash } = snapshot;
+        save([...documents.slice(0, index), removed, ...documents.slice(index)], trash.filter((doc) => doc.id !== id));
+      };
+    },
+
+    restoreFromTrash(id: string): void {
+      const deleted = snapshot.trash.find((doc) => doc.id === id);
+      if (!deleted) return;
+      const { documents, trash } = snapshot;
+      const restored = { id, title: findFreeTitle(deleted.title, documents), content: deleted.content, isBuiltIn: false, isEdited: true };
+      save([...documents, restored], trash.filter((doc) => doc.id !== id));
+    },
+
+    emptyTrash(): void {
+      save(snapshot.documents, []);
     },
 
     /** Returns a function that brings the user's version back. */

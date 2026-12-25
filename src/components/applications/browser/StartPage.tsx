@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Search } from 'lucide-react';
+import { PixelIcon } from '@/components/shared/PixelIcon';
 import { getSites } from './sites';
-import { PixelIcon } from './PixelIcon';
 import { YearDial } from './YearDial';
 
 interface StartPageProps {

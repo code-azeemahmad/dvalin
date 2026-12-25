@@ -16,6 +16,7 @@ const gains: FakeGain[] = [];
 
 class FakeAudioContext {
   state = 'running';
+  sampleRate = 48_000;
   currentTime = 0;
   destination = destination;
   createGain(): FakeGain {
@@ -25,6 +26,9 @@ class FakeAudioContext {
   }
   createOscillator() {
     return { type: '', frequency: param(), detune: param(), connect: vi.fn(), start: vi.fn(), stop: vi.fn() };
+  }
+  createAnalyser() {
+    return { fftSize: 0, frequencyBinCount: 0, context: this, connect: vi.fn(), getByteFrequencyData: vi.fn() };
   }
   createBiquadFilter() {
     return { type: '', frequency: param(), Q: param(), connect: vi.fn() };
@@ -52,7 +56,7 @@ it('plays through one volume control that follows the Control Panel setting', ()
   const root = createRoot(container);
   act(() => root.render(<><Probe /><MusicPlayerApp /></>));
   act(() => settings.setVolume(30));
-  const play = Array.from(container.querySelectorAll('button')).find((b) => /play/i.test(b.textContent ?? '') || /play/i.test(b.getAttribute('aria-label') ?? ''))!;
+  const play = container.querySelector<HTMLButtonElement>('button[aria-label="Play"]')!;
   act(() => play.click());
   act(() => { vi.advanceTimersByTime(1500); });
 

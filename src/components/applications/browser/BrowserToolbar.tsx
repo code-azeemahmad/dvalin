@@ -69,7 +69,7 @@ export const BrowserToolbar: React.FC<BrowserToolbarProps> = (props) => {
         aria-label="Year to browse"
         title="Open sites as they were in this year"
         className={`h-7 cursor-pointer rounded-md border border-black/50 px-1.5 font-mono text-xs font-bold outline-none focus-visible:ring-2 focus-visible:ring-tide-glow ${
-          year === null ? 'bg-tide-abyss text-tide-ice' : 'bg-[#ffd75e] text-ink'
+          year === null ? 'bg-tide-abyss text-tide-ice' : 'bg-accent text-ink'
         }`}
       >
         <option value="">Today</option>

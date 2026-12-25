@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useSettings } from '@/features/settings/useSettings';
 import { resolveAssetPath } from '@/utils/assetPath';
 
 interface UserSignInScreenProps {
@@ -6,6 +7,7 @@ interface UserSignInScreenProps {
 }
 
 export const UserSignInScreen: React.FC<UserSignInScreenProps> = ({ onSignIn }) => {
+  const { settings } = useSettings();
   const [password, setPassword] = useState<string>('');
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -15,10 +17,10 @@ export const UserSignInScreen: React.FC<UserSignInScreenProps> = ({ onSignIn }) 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center select-none overflow-hidden">
-      {/* Background with blurred dragon wallpaper */}
+      {/* Background with blurred wallpaper */}
       <div
         className="absolute inset-0 bg-cover bg-center filter blur-md scale-105"
-        style={{ backgroundImage: `url('${resolveAssetPath('wallpapers/blue_dragon_wallpaper_1920x1080_v3.webp')}')` }}
+        style={{ backgroundImage: `url("${resolveAssetPath(settings.wallpaper)}")` }}
       />
       {/* Dark overlay for contrast */}
       <div className="absolute inset-0 bg-black/35 backdrop-blur-sm" />
@@ -26,7 +28,7 @@ export const UserSignInScreen: React.FC<UserSignInScreenProps> = ({ onSignIn }) 
       {/* Sign-in Card */}
       <div className="relative z-10 flex flex-col items-center">
         {/* User Avatar Doodle */}
-        <div className="w-20 h-20 rounded-full bg-white border-2 border-slate-900 shadow-xl overflow-hidden flex items-center justify-center mb-3">
+        <div className="w-20 h-20 rounded-full bg-white border-2 border-black shadow-xl overflow-hidden flex items-center justify-center mb-3">
           <svg
             viewBox="0 0 100 100"
             className="w-16 h-16"
@@ -84,14 +86,14 @@ export const UserSignInScreen: React.FC<UserSignInScreenProps> = ({ onSignIn }) 
               autoFocus
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter Password"
-              className="w-56 px-5 py-2.5 rounded-full bg-white/20 border border-white/30 text-white placeholder-white/60 text-center text-xs tracking-wider focus:outline-none focus:ring-2 focus:ring-white/60 focus:bg-white/25 backdrop-blur-md shadow-lg transition-all"
+              placeholder="Enter password"
+              className="w-56 px-5 py-2.5 rounded-full bg-tide-abyss/70 border border-tide-glow/60 text-white placeholder-tide-ice text-center text-xs tracking-wider focus:outline-none focus:ring-2 focus:ring-tide-glow focus:bg-tide-abyss/90 backdrop-blur-md shadow-lg transition-all"
             />
 
             {/* Comic speech bubble: "It's open. Just press Enter." */}
             <div
               onClick={onSignIn}
-              className="absolute left-full ml-3 top-1/2 -translate-y-1/2 bg-white text-slate-900 border-2 border-black rounded-sm px-3 py-1.5 font-mono text-[11px] font-bold shadow-[3px_3px_0px_rgba(0,0,0,0.8)] cursor-pointer hover:bg-slate-100 transition-transform active:translate-x-0.5 active:translate-y-0.5 whitespace-nowrap"
+              className="absolute left-full ml-3 top-1/2 -translate-y-1/2 bg-white text-ink border-2 border-black rounded-sm px-3 py-1.5 font-mono text-[11px] font-bold shadow-[3px_3px_0px_rgba(0,0,0,0.8)] cursor-pointer hover:bg-porcelain transition-transform active:translate-x-0.5 active:translate-y-0.5 whitespace-nowrap"
             >
               {/* Pointer arrow pointing left */}
               <div

@@ -1,12 +1,17 @@
 import { useState, useEffect, useCallback } from 'react';
-import { HostSettings, WallpaperId } from '../desktop/types';
+import { HostSettings } from '../desktop/types';
+import { DEFAULT_THEME_ID, getTheme, isThemeId, ThemeId } from '../desktop/themes';
 
 const STORAGE_KEY = 'webos_settings_v1';
 
+export const DISPLAY_SCALES = [1, 1.1, 1.2] as const;
+/** Offered by earlier versions. */
+const REMOVED_SCALE = 1.25;
+
 const DEFAULT_SETTINGS: HostSettings = {
-  wallpaper: '/wallpapers/blue_dragon_wallpaper_1920x1080_v3.webp',
-  displayScale: 1.2,
-  theme: 'dark',
+  wallpaper: getTheme(DEFAULT_THEME_ID).wallpaper,
+  displayScale: 1,
+  theme: DEFAULT_THEME_ID,
   autoCaptureMouse: true,
   volume: 80,
   isMuted: false,
@@ -22,19 +27,32 @@ function getLocalStorage(): Storage | null {
   return null;
 }
 
+function readScale({ displayScale, _customScaleSet }: Partial<Record<keyof HostSettings, unknown>>): number {
+  // Earlier versions stored their own default scale; only a scale the user chose is kept
+  if (!_customScaleSet || typeof displayScale !== 'number') return DEFAULT_SETTINGS.displayScale;
+  return displayScale === REMOVED_SCALE ? 1.2 : displayScale;
+}
+
+/** Accepts settings saved by earlier versions. */
+function upgradeSettings(stored: Partial<Record<keyof HostSettings, unknown>>): HostSettings {
+  const { theme, wallpaper } = stored;
+  // The backgrounds of the old themes had names instead of addresses
+  const isAddress = typeof wallpaper === 'string' && /[/.]/.test(wallpaper);
+  return {
+    ...DEFAULT_SETTINGS,
+    ...(stored as Partial<HostSettings>),
+    theme: isThemeId(theme) ? theme : DEFAULT_THEME_ID,
+    wallpaper: isAddress ? wallpaper : DEFAULT_SETTINGS.wallpaper,
+    displayScale: readScale(stored),
+  };
+}
+
 function readStorage(): HostSettings {
   const storage = getLocalStorage();
   if (!storage) return DEFAULT_SETTINGS;
   try {
     const stored = storage.getItem(STORAGE_KEY);
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      // Migrate legacy 1.0 scale to 120% (1.2) default
-      if (parsed.displayScale === 1 && !parsed._customScaleSet) {
-        parsed.displayScale = 1.2;
-      }
-      return { ...DEFAULT_SETTINGS, ...parsed };
-    }
+    if (stored) return upgradeSettings(JSON.parse(stored) ?? {});
   } catch {
     // Fallback if corrupted
   }
@@ -53,7 +71,7 @@ function notify(newSettings: HostSettings) {
       storage.setItem(STORAGE_KEY, JSON.stringify(newSettings));
     }
   } catch (e) {
-    console.warn('Failed to persist WebOS settings to localStorage:', e);
+    console.warn('Failed to keep the settings to localStorage:', e);
   }
   listeners.forEach((l) => l(newSettings));
 }
@@ -100,16 +118,16 @@ export function useSettings() {
     };
   }, [settings]);
 
-  const setWallpaper = useCallback((wallpaper: WallpaperId) => {
+  const setWallpaper = useCallback((wallpaper: string) => {
     notify({ ...activeSettings, wallpaper });
   }, []);
 
   const setDisplayScale = useCallback((scale: number) => {
-    notify({ ...activeSettings, displayScale: scale, _customScaleSet: true } as any);
+    notify({ ...activeSettings, displayScale: scale, _customScaleSet: true });
   }, []);
 
-  const setTheme = useCallback((theme: 'dark' | 'midnight') => {
-    notify({ ...activeSettings, theme });
+  const setTheme = useCallback((theme: ThemeId) => {
+    notify({ ...activeSettings, theme, wallpaper: getTheme(theme).wallpaper });
   }, []);
 
   const setAutoCaptureMouse = useCallback((autoCaptureMouse: boolean) => {

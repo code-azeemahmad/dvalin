@@ -8,41 +8,45 @@ export const DEFAULT_DOCUMENTS = [
                   Created & Designed by Azeem Ahmad
 ===================================================================
 
-Dvalin OS is a modern web-based desktop environment hosting a 
-GENUINE 32-bit x86 Linux operating system running right in your
-browser via WebAssembly and v86 emulation!
+HOW TO USE DVALIN OS
+--------------------
+- Click an icon on the desktop or in the dock to open an app.
+- Drag a window by its top bar. Drag its bottom right corner to
+  change its size.
+- Double-click the top bar to fill the whole screen, and again to go
+  back. While a window fills the screen, move the pointer to the
+  bottom edge to bring up the dock.
+- Click the dock icon of the app you are using to put it away. Click
+  the icon again to bring it back.
+- The menus at the top left open apps, the Control Panel and
+  fullscreen.
 
-KEY CAPABILITIES & ARCHITECTURE:
---------------------------------
-1. REAL LINUX KERNEL:
-   - Operating System: Tiny Core Linux 17.1 (i686)
-   - Linux Kernel: 6.18.35-tinycore
-   - Hardware: Emulated x86 PC with 128MB RAM, SeaBIOS, VGA BIOS
-   - Shell: BusyBox Ash Shell with standard GNU/Linux toolchain
+WHAT YOU CAN DO
+---------------
+- Text Editor: write notes and lists. Your text is saved while you
+  type.
+- File Explorer: find your documents, pictures and music. Right-click
+  a file to see what you can do with it.
+- Trash: get a deleted document back, until you empty the trash.
+- Browser: visit websites. Turn the year dial to see how they looked
+  long ago.
+- Music Player: pick one of six discs and press Play.
+- Calculator: use the keys or your keyboard, and click an earlier
+  result to use it again.
+- Messages: ask Durin how something works.
+- Terminal: type commands. Try these first:
+      ls /      list the main folders
+      date      show the date and time
+      cal       show this month
+      top       watch what is running (press q to stop)
 
-2. TERMINAL (Bottom Dock '>_'):
-   - Execute real Linux commands directly in the guest!
-   - Try running:
-       * uname -a          (View Linux kernel build details)
-       * ls -la /          (Inspect the root filesystem)
-       * cat /proc/cpuinfo (View emulated x86 CPU details)
-       * free -m           (Inspect system memory usage)
-       * ps                (View active guest processes)
-       * top               (Interactive process monitor)
+MAKE IT YOURS
+-------------
+Open the Control Panel to choose a theme, a wallpaper, the size of
+everything on the screen and the volume. You can also save your
+Terminal session there and go back to it later.
 
-3. FILE EXPLORER (Vintage PC icon):
-   - Browse virtual guest directories and storage files.
-
-4. CALCULATOR (Desktop icon):
-   - Retro pixel calculator with complete arithmetic operations.
-
-5. MESSAGES (Bottom Dock icon with red badge):
-   - 6 new incoming messages from Durin and system daemons.
-
-6. CONTROL PANEL:
-   - Customize wallpaper, sound, display scale, and system snapshots.
-
-Enjoy exploring Dvalin OS!
+Enjoy your stay!
 `,
   },
   {
@@ -53,25 +57,22 @@ Enjoy exploring Dvalin OS!
 ===================================================================
 
 [Day 1 - The Spark]
-Today I set out to build Dvalin OS. Most web desktops are just fake
-React mockups that echo static strings. I wanted something real—a true
-x86 machine booting genuine Linux in the browser. 
+Today I moved into Dvalin OS. The halls are quiet, the dock is
+polished, and there is a dragon asleep on the wallpaper. I have
+decided not to wake it.
 
-[Day 5 - The Kernel Boots]
-SeaBIOS fired up, VGA BIOS initialized, and then... "Linux version 6.18"!
-Seeing Tiny Core Linux take over the virtual hardware was magical.
-The ash shell works, /proc is populated, and memory is managed by the
-real kernel.
+[Day 5 - The First Song]
+Found six discs in the Music Player. The green one makes me tap my
+boots. The gold one is for evenings.
 
-[Day 12 - Pixel Sunset]
-I designed the desktop interface with a retro pixel sunset backdrop.
-The warm oranges and purples remind me of classic operating systems from
-the late 90s, but with modern smoothness.
+[Day 12 - New Colours]
+Changed the theme to Ember Forge and the whole place turned to copper
+and firelight. Changed it to Mithril after supper. I may never settle
+on one.
 
-[Day 20 - Release]
-Everything is connected: real Linux commands in the Terminal, file
-management, retro calculator, messaging, and snapshot persistence.
-If you're reading this, welcome to the machine!
+[Day 20 - Visitors]
+Someone new is reading this. Welcome! Pull up a chair, open a window,
+and write something of your own. This journal is yours to edit too.
 
 - Durin
 `,

@@ -1,5 +1,6 @@
 import { act } from 'react';
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
+import { APP_REGISTRY } from '@/features/desktop/appRegistry';
 import { WindowProvider, useWindowManager } from '@/features/desktop/WindowContext';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -93,7 +94,7 @@ describe('WindowContext State Manager', () => {
     updated = result.windows.find((w: any) => w.id === linuxWin.id);
     expect(updated.isMaximized).toBe(true);
     expect(updated.isMinimized).toBe(false);
-    expect(updated.position).toEqual({ x: 0, y: 0 });
+    expect(updated.position).toEqual(linuxWin.position); // the place to return to
 
     // Restore
     act(() => {
@@ -139,6 +140,11 @@ describe('WindowContext State Manager', () => {
     expect(updated.size.height).toBe(700);
   });
 
+  const guestApp = APP_REGISTRY['guest-aterm'];
+  afterEach(() => {
+    APP_REGISTRY['guest-aterm'] = guestApp;
+  });
+
   it('routes guest application launch to linux-desktop window and dispatches guest command', () => {
     let result: any;
     function Consumer() {
@@ -157,6 +163,7 @@ describe('WindowContext State Manager', () => {
     });
 
     const linuxWin = result.windows.find((w: any) => w.appId === 'linux-desktop');
+    APP_REGISTRY['guest-aterm'] = { ...guestApp, isHidden: false };
 
     // Minimize linux-desktop first
     act(() => {

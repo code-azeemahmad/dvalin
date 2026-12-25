@@ -1,14 +1,28 @@
 import React, { useState, useEffect } from 'react';
+import { toggleFullscreen } from '@/utils/fullscreen';
 import { BerryLogo } from './BerryLogo';
 
 interface BootingScreenProps {
   onComplete: () => void;
 }
 
+const getStatusText = (progress: number): string => {
+  if (progress < 30) return 'Lighting the lamps...';
+  if (progress < 60) return 'Opening the halls...';
+  if (progress < 85) return 'Waking the dragon...';
+  return progress < 100 ? 'Setting out your desktop...' : 'Ready!';
+};
+
 export const BootingScreen: React.FC<BootingScreenProps> = ({ onComplete }) => {
   const [progress, setProgress] = useState<number>(0);
   const [statusText, setStatusText] = useState<string>('Starting Dvalin OS...');
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+
+  useEffect(() => {
+    const update = (): void => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', update);
+    return () => document.removeEventListener('fullscreenchange', update);
+  }, []);
 
   useEffect(() => {
     // Fast initial boot progress animation (~2.8s total)
@@ -21,18 +35,7 @@ export const BootingScreen: React.FC<BootingScreenProps> = ({ onComplete }) => {
         const next = prev + Math.floor(Math.random() * 8) + 4;
         const bounded = Math.min(next, 100);
 
-        if (bounded < 30) {
-          setStatusText('Initializing SeaBIOS & x86 hardware...');
-        } else if (bounded < 60) {
-          setStatusText('Loading Linux kernel 6.18 & rootfs...');
-        } else if (bounded < 85) {
-          setStatusText('Mounting filesystems & starting user space...');
-        } else if (bounded < 99) {
-          setStatusText('Starting display server & desktop...');
-        } else {
-          setStatusText('Ready!');
-        }
-
+        setStatusText(getStatusText(bounded));
         return bounded;
       });
     }, 120);
@@ -61,19 +64,9 @@ export const BootingScreen: React.FC<BootingScreenProps> = ({ onComplete }) => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onComplete]);
 
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
-      setIsFullscreen(true);
-    } else {
-      document.exitFullscreen().catch(() => {});
-      setIsFullscreen(false);
-    }
-  };
-
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black text-white font-mono select-none"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-tide-abyss text-white font-mono select-none"
       onClick={() => {
         if (progress > 30) onComplete();
       }}
@@ -86,15 +79,14 @@ export const BootingScreen: React.FC<BootingScreenProps> = ({ onComplete }) => {
 
         {/* System Notice */}
         <div className="space-y-3">
-          <div className="text-[11px] tracking-[0.25em] text-slate-400 uppercase font-semibold">
-            SYSTEM NOTICE
+          <div className="text-xs text-tide-mist">
+            Before you start
           </div>
-          <p className="text-sm font-medium text-slate-200">
+          <p className="text-sm font-medium text-tide-ice">
             Dvalin OS has sound. Headphones recommended.
           </p>
-          <p className="text-xs text-slate-400">
-            Fullscreen puts the browser away<br />
-            and leaves only the desktop.
+          <p className="text-xs text-tide-mist">
+            Fullscreen leaves only the desktop.
           </p>
         </div>
 
@@ -104,41 +96,44 @@ export const BootingScreen: React.FC<BootingScreenProps> = ({ onComplete }) => {
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              toggleFullscreen();
+              void toggleFullscreen();
             }}
-            className="px-6 py-2.5 bg-white text-black text-xs font-bold uppercase tracking-wider rounded-none border-2 border-slate-300 hover:bg-slate-200 active:translate-y-0.5 shadow-[4px_4px_0px_0px_rgba(255,255,255,0.3)] transition-all cursor-pointer"
+            className="px-6 py-2.5 bg-accent text-ink text-xs font-bold rounded-lg border-2 border-black hover:brightness-110 active:translate-y-[3px] active:shadow-none shadow-[0_3px_0_#000] cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tide-glow"
           >
-            {isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+            {isFullscreen ? 'Leave fullscreen' : 'Enter fullscreen'}
           </button>
         </div>
 
-        <p className="text-[11px] text-slate-500">
+        <p className="text-[11px] text-tide-mist">
           Esc leaves fullscreen whenever you want.
         </p>
 
         {/* Progress Bar Container */}
         <div className="w-80 pt-4 space-y-2">
-          <div className="w-full h-2 bg-slate-900 border border-slate-700 rounded-sm overflow-hidden p-0.5">
+          <div className="w-full h-3 bg-tide-deep border border-tide-line rounded-full overflow-hidden p-0.5">
             <div
-              className="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-150 ease-out"
+              role="progressbar"
+              aria-label="Starting Dvalin OS"
+              aria-valuenow={progress}
+              className="h-full rounded-full bg-accent transition-all duration-150 ease-out"
               style={{ width: `${progress}%` }}
             />
           </div>
 
           {/* Percentage */}
-          <div className="text-xs font-bold text-slate-300">
+          <div className="text-xs font-bold text-tide-ice">
             {progress}%
           </div>
 
           {/* Subtitle status */}
-          <div className="text-[11px] text-slate-500 h-4">
+          <div className="text-[11px] text-tide-mist h-4">
             {statusText}
           </div>
         </div>
 
         {/* Skip hint */}
-        <div className="text-[10px] text-slate-600 pt-6">
-          Press [Enter] or click anywhere to skip
+        <div className="text-[10px] text-tide-mist pt-6">
+          Press Enter or click anywhere to skip
         </div>
       </div>
     </div>

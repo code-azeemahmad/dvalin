@@ -1,4 +1,4 @@
-import type { PixelIconName } from './PixelIcon';
+import type { PixelIconName } from '@/components/shared/PixelIcon';
 
 export interface Site {
   name: string;
@@ -10,7 +10,7 @@ const TODAY: readonly Site[] = [
   { name: 'Wikipedia', url: 'https://en.m.wikipedia.org/', icon: 'book' },
   { name: 'Hacker News', url: 'https://news.ycombinator.com/', icon: 'chat' },
   { name: 'GitHub', url: 'https://github.com/explore', icon: 'branch' },
-  { name: 'Tiny Core', url: 'http://tinycorelinux.net/', icon: 'chip' },
+  { name: 'NASA', url: 'https://www.nasa.gov/', icon: 'rocket' },
   { name: 'Wiby', url: 'https://wiby.org/', icon: 'lens' },
   { name: 'Gutenberg', url: 'https://www.gutenberg.org/', icon: 'shelf' },
   { name: 'Weather', url: 'https://wttr.in/', icon: 'weather' },

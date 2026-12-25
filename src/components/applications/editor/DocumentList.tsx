@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { FileText, FolderOpen, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { RenameField } from '@/components/shared/RenameField';
 import { EditorDocument } from '@/features/editor/documentStore';
 
 interface DocumentListProps {
@@ -15,26 +16,6 @@ interface DocumentListProps {
 
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-tide-glow';
 const ACTION = `flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded text-tide-ice hover:bg-white/15 hover:text-white ${FOCUS}`;
-
-const RenameField: React.FC<{ title: string; onDone: (title: string | null) => void }> = ({ title, onDone }) => {
-  const [value, setValue] = useState<string>(title);
-  return (
-    <input
-      autoFocus
-      type="text"
-      value={value}
-      aria-label="Document name"
-      onFocus={(event) => event.target.setSelectionRange(0, title.replace(/\.[^.]*$/, '').length)}
-      onChange={(event) => setValue(event.target.value)}
-      onBlur={() => onDone(value)}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') onDone(value);
-        if (event.key === 'Escape') onDone(null);
-      }}
-      className="h-7 w-full rounded-md border border-tide-glow bg-tide-abyss px-2 font-mono text-xs text-white outline-none select-text"
-    />
-  );
-};
 
 export const DocumentList: React.FC<DocumentListProps> = (props) => {
   const { documents, activeId, onSelect, onCreate, onOpenFile, onRename, onRemove, onRestore } = props;
@@ -68,7 +49,7 @@ export const DocumentList: React.FC<DocumentListProps> = (props) => {
                 onDoubleClick={() => setRenamingId(doc.id)}
                 className={`flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md pl-2 font-mono text-xs ${FOCUS} ${isActive ? 'font-bold text-white' : 'text-tide-ice'}`}
               >
-                <FileText className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-[#ffd75e]' : 'text-tide-mist'}`} aria-hidden="true" />
+                <FileText className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-accent' : 'text-tide-mist'}`} aria-hidden="true" />
                 <span className="truncate">{doc.title}</span>
               </button>
               {isActive && (

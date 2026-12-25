@@ -1,308 +1,123 @@
-import React, { useState, useEffect } from 'react';
-import { History } from 'lucide-react';
+import React, { useReducer, useState } from 'react';
+import { Delete, History } from 'lucide-react';
+import { CalculatorAction, calculatorReducer, describe, INITIAL_STATE, readKey } from '@/features/calculator/calculator';
+import { returnFocusAfterMouse } from '@/utils/returnFocus';
+import { CalculatorHistory } from './calculator/CalculatorHistory';
+
+type KeyStyle = 'number' | 'tool' | 'operator' | 'equals';
+
+interface CalculatorKey {
+  label: string;
+  name?: string;
+  icon?: React.ReactNode;
+  style: KeyStyle;
+  action: CalculatorAction;
+}
+
+const digit = (label: string): CalculatorKey => ({ label, style: 'number', action: { type: 'digit', digit: label } });
+
+const KEYS: readonly CalculatorKey[] = [
+  { label: 'C', name: 'Clear', style: 'tool', action: { type: 'clear' } },
+  { label: '+/−', name: 'Change sign', style: 'tool', action: { type: 'sign' } },
+  { label: '%', name: 'Percent', style: 'tool', action: { type: 'percent' } },
+  { label: '÷', name: 'Divide', style: 'operator', action: { type: 'operator', operator: '÷' } },
+  digit('7'), digit('8'), digit('9'),
+  { label: '×', name: 'Multiply', style: 'operator', action: { type: 'operator', operator: '×' } },
+  digit('4'), digit('5'), digit('6'),
+  { label: '−', name: 'Subtract', style: 'operator', action: { type: 'operator', operator: '−' } },
+  digit('1'), digit('2'), digit('3'),
+  { label: '+', name: 'Add', style: 'operator', action: { type: 'operator', operator: '+' } },
+  digit('0'),
+  { label: '.', name: 'Decimal point', style: 'number', action: { type: 'point' } },
+  { label: 'Delete', style: 'number', icon: <Delete className="mx-auto h-5 w-5" aria-hidden="true" />, action: { type: 'delete' } },
+  { label: '=', name: 'Equals', style: 'equals', action: { type: 'equals' } },
+];
+
+const KEY_COLORS: Record<KeyStyle, string> = {
+  number: 'bg-porcelain text-ink hover:brightness-110',
+  tool: 'bg-tide-mist text-ink hover:brightness-110',
+  operator: 'bg-tide-bar text-accent hover:bg-tide-line hover:text-white',
+  equals: 'bg-accent text-ink hover:brightness-110',
+};
+
+/** Long results stay whole: the digits get smaller. */
+const getValueSize = (value: string): string => (value.length <= 11 ? 'text-4xl' : value.length <= 15 ? 'text-3xl' : 'text-xl');
 
 export const CalculatorApp: React.FC = () => {
-  const [display, setDisplay] = useState<string>('0');
-  const [prevValue, setPrevValue] = useState<number | null>(null);
-  const [operation, setOperation] = useState<string | null>(null);
-  const [clearOnNext, setClearOnNext] = useState<boolean>(false);
-  const [history, setHistory] = useState<string[]>([]);
-  const [showHistory, setShowHistory] = useState<boolean>(false);
+  const [state, dispatch] = useReducer(calculatorReducer, INITIAL_STATE);
+  const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
+  const { expression, value, preview } = describe(state);
 
-  const inputDigit = (digit: string) => {
-    if (clearOnNext || display === '0') {
-      setDisplay(digit);
-      setClearOnNext(false);
-    } else {
-      if (display.length < 12) {
-        setDisplay(display + digit);
-      }
-    }
+  const handleKeyDown = (event: React.KeyboardEvent): void => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    // Enter on a button that was reached with Tab presses that button
+    const isOnButton = event.target instanceof HTMLButtonElement;
+    if (event.key === 'Enter' && isOnButton) return;
+    const action = readKey(event.key);
+    if (!action) return;
+    event.preventDefault();
+    dispatch(action);
   };
-
-  const inputDecimal = () => {
-    if (clearOnNext) {
-      setDisplay('0.');
-      setClearOnNext(false);
-      return;
-    }
-    if (!display.includes('.')) {
-      setDisplay(display + '.');
-    }
-  };
-
-  const handleClear = () => {
-    setDisplay('0');
-    setPrevValue(null);
-    setOperation(null);
-    setClearOnNext(false);
-  };
-
-  const handleOperation = (nextOp: string) => {
-    const current = parseFloat(display);
-
-    if (prevValue === null) {
-      setPrevValue(current);
-    } else if (operation) {
-      const result = calculate(prevValue, current, operation);
-      setDisplay(String(result));
-      setPrevValue(result);
-      setHistory((prev) => [`${prevValue} ${operation} ${current} = ${result}`, ...prev.slice(0, 15)]);
-    }
-
-    setOperation(nextOp);
-    setClearOnNext(true);
-  };
-
-  const calculate = (a: number, b: number, op: string): number => {
-    switch (op) {
-      case '+':
-        return a + b;
-      case '-':
-        return a - b;
-      case '×':
-      case '*':
-        return a * b;
-      case '÷':
-      case '/':
-        return b !== 0 ? a / b : 0;
-      default:
-        return b;
-    }
-  };
-
-  const handleEquals = () => {
-    if (prevValue === null || !operation) return;
-    const current = parseFloat(display);
-    const result = calculate(prevValue, current, operation);
-    setHistory((prev) => [`${prevValue} ${operation} ${current} = ${result}`, ...prev.slice(0, 15)]);
-    setDisplay(String(result));
-    setPrevValue(null);
-    setOperation(null);
-    setClearOnNext(true);
-  };
-
-  const handleToggleSign = () => {
-    const current = parseFloat(display);
-    setDisplay(String(-current));
-  };
-
-  const handlePercent = () => {
-    const current = parseFloat(display);
-    setDisplay(String(current / 100));
-  };
-
-  // Keyboard navigation
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'TEXTAREA') {
-        return;
-      }
-      if (e.key >= '0' && e.key <= '9') {
-        inputDigit(e.key);
-      } else if (e.key === '.') {
-        inputDecimal();
-      } else if (e.key === '+') {
-        handleOperation('+');
-      } else if (e.key === '-') {
-        handleOperation('-');
-      } else if (e.key === '*') {
-        handleOperation('×');
-      } else if (e.key === '/') {
-        e.preventDefault();
-        handleOperation('÷');
-      } else if (e.key === 'Enter' || e.key === '=') {
-        e.preventDefault();
-        handleEquals();
-      } else if (e.key === 'Escape' || e.key === 'c' || e.key === 'C') {
-        handleClear();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  });
 
   return (
-    <div className="flex flex-col h-full w-full bg-slate-900 select-none p-4 font-mono justify-between">
-      {/* Top Bar with History Toggle */}
-      <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
-        <span className="font-bold text-slate-300">Retro Calc-80</span>
-        <button
-          type="button"
-          onClick={() => setShowHistory(!showHistory)}
-          className="flex items-center space-x-1 hover:text-white cursor-pointer"
-        >
-          <History className="w-3.5 h-3.5" />
-          <span className="text-[10px]">{showHistory ? 'Hide' : 'Log'}</span>
-        </button>
-      </div>
-
-      {/* LCD Display */}
-      <div className="bg-emerald-950/80 border-2 border-emerald-800/80 rounded-lg p-3 text-right shadow-inner mb-3">
-        <div className="text-[10px] text-emerald-400 h-4">
-          {prevValue !== null && operation ? `${prevValue} ${operation}` : ''}
+    <div tabIndex={-1} data-window-focus onKeyDown={handleKeyDown} onClick={returnFocusAfterMouse} className="calculator flex h-full w-full select-none bg-tide-deep font-mono text-tide-ice outline-none">
+      <div className="mx-auto flex min-w-0 max-w-md flex-1 flex-col gap-3 p-3.5">
+        <div className="shrink-0 rounded-xl border-2 border-black bg-tide-abyss px-4 pb-3 pt-2.5">
+          <div className="flex h-6 items-center justify-between gap-3">
+            <button
+              type="button"
+              aria-pressed={isHistoryOpen}
+              onClick={() => setIsHistoryOpen(!isHistoryOpen)}
+              className="calculator-toggle -ml-1.5 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[11px] text-tide-mist hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-tide-glow"
+            >
+              <History className="h-3.5 w-3.5" aria-hidden="true" />
+              {isHistoryOpen ? 'Keys' : 'History'}
+            </button>
+            {/* The end of a long sum matters most, so it is cut off at its start */}
+            <span data-testid="calculator-expression" className="flex min-w-0 flex-1 justify-end overflow-hidden whitespace-nowrap text-sm text-tide-mist">
+              <span>{expression}</span>
+            </span>
+          </div>
+          <output aria-live="polite" data-testid="calculator-value" className={`flex h-12 select-text items-center justify-end whitespace-nowrap font-bold tabular-nums text-white ${getValueSize(value)}`}>
+            {value}
+          </output>
+          <div className="h-5 text-right text-sm tabular-nums text-tide-glow">{preview !== null && `= ${preview}`}</div>
         </div>
-        <div className="text-2xl font-bold text-emerald-300 tracking-wider overflow-hidden truncate">
-          {display}
-        </div>
-      </div>
 
-      {/* History Drawer or Keypad */}
-      {showHistory ? (
-        <div className="flex-1 bg-slate-950 rounded-lg p-2 overflow-y-auto text-xs text-slate-300 flex flex-col space-y-1 mb-2">
-          <div className="text-[10px] font-bold text-slate-500 uppercase mb-1">Tape History</div>
-          {history.map((h, i) => (
-            <div key={i} className="text-right font-mono py-0.5 border-b border-slate-800 text-emerald-400">
-              {h}
-            </div>
+        {isHistoryOpen && (
+          <div className="calculator-drawer min-h-0 flex-1">
+            <CalculatorHistory
+              history={state.history}
+              onUse={(result) => {
+                dispatch({ type: 'use', value: result });
+                setIsHistoryOpen(false);
+              }}
+              onClear={() => dispatch({ type: 'clearHistory' })}
+            />
+          </div>
+        )}
+        <div className={`min-h-0 flex-1 auto-rows-fr grid-cols-4 gap-2 ${isHistoryOpen ? 'calculator-keys-behind hidden' : 'grid'}`}>
+          {KEYS.map(({ label, name, icon, style, action }) => (
+            <button
+              key={label}
+              type="button"
+              aria-label={name ?? label}
+              onClick={() => dispatch(action)}
+              className={`max-h-20 cursor-pointer rounded-lg border-2 border-black text-lg font-bold shadow-[0_3px_0_#000] active:translate-y-[3px] active:shadow-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tide-glow ${KEY_COLORS[style]}`}
+            >
+              {icon ?? label}
+            </button>
           ))}
-          {history.length === 0 && (
-            <div className="text-center text-slate-600 text-xs py-8 italic">No calculations yet</div>
-          )}
         </div>
-      ) : (
-        /* Keypad Grid */
-        <div className="grid grid-cols-4 gap-2 flex-1">
-          <button
-            type="button"
-            onClick={handleClear}
-            className="p-3 bg-red-800/80 hover:bg-red-700 active:bg-red-900 text-white rounded-lg font-bold text-sm shadow cursor-pointer transition-colors"
-          >
-            C
-          </button>
-          <button
-            type="button"
-            onClick={handleToggleSign}
-            className="p-3 bg-slate-800 hover:bg-slate-700 active:bg-slate-850 text-slate-200 rounded-lg font-bold text-sm shadow cursor-pointer transition-colors"
-          >
-            ±
-          </button>
-          <button
-            type="button"
-            onClick={handlePercent}
-            className="p-3 bg-slate-800 hover:bg-slate-700 active:bg-slate-850 text-slate-200 rounded-lg font-bold text-sm shadow cursor-pointer transition-colors"
-          >
-            %
-          </button>
-          <button
-            type="button"
-            onClick={() => handleOperation('÷')}
-            className="p-3 bg-amber-600 hover:bg-amber-500 active:bg-amber-700 text-white rounded-lg font-bold text-sm shadow cursor-pointer transition-colors"
-          >
-            ÷
-          </button>
+      </div>
 
-          <button
-            type="button"
-            onClick={() => inputDigit('7')}
-            className="p-3 bg-slate-700/80 hover:bg-slate-600 active:bg-slate-800 text-white rounded-lg font-bold text-base shadow cursor-pointer transition-colors"
-          >
-            7
-          </button>
-          <button
-            type="button"
-            onClick={() => inputDigit('8')}
-            className="p-3 bg-slate-700/80 hover:bg-slate-600 active:bg-slate-800 text-white rounded-lg font-bold text-base shadow cursor-pointer transition-colors"
-          >
-            8
-          </button>
-          <button
-            type="button"
-            onClick={() => inputDigit('9')}
-            className="p-3 bg-slate-700/80 hover:bg-slate-600 active:bg-slate-800 text-white rounded-lg font-bold text-base shadow cursor-pointer transition-colors"
-          >
-            9
-          </button>
-          <button
-            type="button"
-            onClick={() => handleOperation('×')}
-            className="p-3 bg-amber-600 hover:bg-amber-500 active:bg-amber-700 text-white rounded-lg font-bold text-sm shadow cursor-pointer transition-colors"
-          >
-            ×
-          </button>
-
-          <button
-            type="button"
-            onClick={() => inputDigit('4')}
-            className="p-3 bg-slate-700/80 hover:bg-slate-600 active:bg-slate-800 text-white rounded-lg font-bold text-base shadow cursor-pointer transition-colors"
-          >
-            4
-          </button>
-          <button
-            type="button"
-            onClick={() => inputDigit('5')}
-            className="p-3 bg-slate-700/80 hover:bg-slate-600 active:bg-slate-800 text-white rounded-lg font-bold text-base shadow cursor-pointer transition-colors"
-          >
-            5
-          </button>
-          <button
-            type="button"
-            onClick={() => inputDigit('6')}
-            className="p-3 bg-slate-700/80 hover:bg-slate-600 active:bg-slate-800 text-white rounded-lg font-bold text-base shadow cursor-pointer transition-colors"
-          >
-            6
-          </button>
-          <button
-            type="button"
-            onClick={() => handleOperation('-')}
-            className="p-3 bg-amber-600 hover:bg-amber-500 active:bg-amber-700 text-white rounded-lg font-bold text-sm shadow cursor-pointer transition-colors"
-          >
-            -
-          </button>
-
-          <button
-            type="button"
-            onClick={() => inputDigit('1')}
-            className="p-3 bg-slate-700/80 hover:bg-slate-600 active:bg-slate-800 text-white rounded-lg font-bold text-base shadow cursor-pointer transition-colors"
-          >
-            1
-          </button>
-          <button
-            type="button"
-            onClick={() => inputDigit('2')}
-            className="p-3 bg-slate-700/80 hover:bg-slate-600 active:bg-slate-800 text-white rounded-lg font-bold text-base shadow cursor-pointer transition-colors"
-          >
-            2
-          </button>
-          <button
-            type="button"
-            onClick={() => inputDigit('3')}
-            className="p-3 bg-slate-700/80 hover:bg-slate-600 active:bg-slate-800 text-white rounded-lg font-bold text-base shadow cursor-pointer transition-colors"
-          >
-            3
-          </button>
-          <button
-            type="button"
-            onClick={() => handleOperation('+')}
-            className="p-3 bg-amber-600 hover:bg-amber-500 active:bg-amber-700 text-white rounded-lg font-bold text-sm shadow cursor-pointer transition-colors"
-          >
-            +
-          </button>
-
-          <button
-            type="button"
-            onClick={() => inputDigit('0')}
-            className="col-span-2 p-3 bg-slate-700/80 hover:bg-slate-600 active:bg-slate-800 text-white rounded-lg font-bold text-base shadow cursor-pointer transition-colors"
-          >
-            0
-          </button>
-          <button
-            type="button"
-            onClick={inputDecimal}
-            className="p-3 bg-slate-700/80 hover:bg-slate-600 active:bg-slate-800 text-white rounded-lg font-bold text-base shadow cursor-pointer transition-colors"
-          >
-            .
-          </button>
-          <button
-            type="button"
-            onClick={handleEquals}
-            className="p-3 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white rounded-lg font-bold text-base shadow cursor-pointer transition-colors"
-          >
-            =
-          </button>
-        </div>
-      )}
+      <aside className="calculator-side w-64 shrink-0 border-l border-tide-line bg-tide-abyss p-3">
+        <CalculatorHistory
+          history={state.history}
+          onUse={(result) => dispatch({ type: 'use', value: result })}
+          onClear={() => dispatch({ type: 'clearHistory' })}
+        />
+      </aside>
     </div>
   );
 };

@@ -1,7 +1,9 @@
-import React, { useRef } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { WindowState } from '@/features/desktop/types';
 import { useWindowManager } from '@/features/desktop/WindowContext';
+import { getLaunchPoint } from '@/features/desktop/launchPoint';
 import { getDisplayScale } from '@/features/settings/useSettings';
+import { changeSizeFrom, fadeAway, getDockPoint, growFrom, shrinkInto } from './windowMotion';
 import {
   Minus,
   Square,
@@ -20,7 +22,15 @@ import {
   Globe,
   Trash2,
   Music,
+  type LucideIcon,
 } from 'lucide-react';
+
+const ICONS: Record<string, LucideIcon> = {
+  Monitor, Terminal, Settings, Info, FileText, Folder, Calculator, Sliders, MessageSquare, Globe, Trash2, Music,
+};
+
+const CONTROL =
+  'flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-tide-ice hover:bg-white/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-tide-glow';
 
 interface DesktopWindowProps {
   windowState: WindowState;
@@ -118,148 +128,118 @@ export const DesktopWindow: React.FC<DesktopWindowProps> = ({
     document.addEventListener('mouseup', handleMouseUp);
   };
 
-  const renderIcon = (name: string) => {
-    switch (name) {
-      case 'Monitor':
-        return <Monitor className="w-3.5 h-3.5 text-sky-400" />;
-      case 'Terminal':
-        return <Terminal className="w-3.5 h-3.5 text-emerald-400" />;
-      case 'Settings':
-        return <Settings className="w-3.5 h-3.5 text-indigo-400" />;
-      case 'Info':
-        return <Info className="w-3.5 h-3.5 text-amber-400" />;
-      case 'FileText':
-        return <FileText className="w-3.5 h-3.5 text-amber-400" />;
-      case 'Folder':
-        return <Folder className="w-3.5 h-3.5 text-sky-400" />;
-      case 'Calculator':
-        return <Calculator className="w-3.5 h-3.5 text-amber-500" />;
-      case 'Sliders':
-        return <Sliders className="w-3.5 h-3.5 text-purple-400" />;
-      case 'MessageSquare':
-        return <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />;
-      case 'Globe':
-        return <Globe className="w-3.5 h-3.5 text-sky-400" />;
-      case 'Trash2':
-        return <Trash2 className="w-3.5 h-3.5 text-rose-400" />;
-      case 'Music':
-        return <Music className="w-3.5 h-3.5 text-rose-400" />;
-      default:
-        return <Layers className="w-3.5 h-3.5 text-slate-400" />;
+  // A closed or minimized window stays in the page, hidden, so its app keeps running
+  const isVisible = windowState.isOpen && !windowState.isMinimized;
+  const { id, appId, isMaximized, isFocused, position, size } = windowState;
+  const frameRef = useRef<HTMLDivElement>(null);
+  const lastRectRef = useRef<DOMRect | null>(null);
+  const wasHiddenRef = useRef<boolean>(false);
+
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    const scale = getDisplayScale();
+    if (isVisible) {
+      const point = wasHiddenRef.current ? getDockPoint(appId) : getLaunchPoint();
+      wasHiddenRef.current = false;
+      return point ? growFrom(frame, point, scale) : undefined;
     }
+    wasHiddenRef.current = true;
+    // React has already hidden it: show it until it reaches the dock
+    frame.style.display = 'flex';
+    const hide = (): void => {
+      frame.style.display = 'none';
+    };
+    const stop = shrinkInto(frame, getDockPoint(appId), scale, hide);
+    return stop;
+  }, [isVisible, appId]);
+
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    const from = lastRectRef.current;
+    if (frame && from?.width) return changeSizeFrom(frame, from, getDisplayScale());
+  }, [isMaximized]);
+
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    if (!isFocused || !isVisible || !frame || frame.contains(document.activeElement)) return;
+    // Apps mark the element that takes the keyboard
+    frame.querySelector<HTMLElement>('[data-window-focus]')?.focus({ preventScroll: true });
+  }, [isFocused, isVisible]);
+
+  const toggleMaximized = (): void => {
+    lastRectRef.current = frameRef.current?.getBoundingClientRect() ?? null;
+    if (isMaximized) restoreWindow(id);
+    else maximizeWindow(id);
   };
 
-  // Permanent DOM mounting pattern: hide via CSS display when closed or minimized
-  const isVisible = windowState.isOpen && !windowState.isMinimized;
+  const close = (): void => {
+    if (frameRef.current) fadeAway(frameRef.current, () => closeWindow(id));
+  };
 
-  const isMusicApp = windowState.appId === 'music';
+  const Icon = ICONS[windowState.iconName] ?? Layers;
 
   return (
     <div
-      id={`window-${windowState.id}`}
+      ref={frameRef}
+      id={`window-${id}`}
+      role="dialog"
+      aria-label={windowState.title}
       style={{
         display: isVisible ? 'flex' : 'none',
-        position: 'absolute',
-        left: `${windowState.position.x}px`,
-        top: `${windowState.position.y}px`,
-        width: `${windowState.size.width}px`,
-        height: `${windowState.size.height}px`,
         zIndex: windowState.zIndex,
+        ...(isMaximized
+          ? { position: 'fixed', left: 0, top: 0, width: '100%', height: '100%' }
+          : { position: 'absolute', left: position.x, top: position.y, width: size.width, height: size.height }),
       }}
-      className={`flex flex-col rounded-xl shadow-2xl overflow-hidden border transition-shadow duration-150 select-none ${
-        windowState.isFocused
-          ? 'bg-slate-900 border-slate-700/80 ring-1 ring-sky-500/20 shadow-sky-950/40'
-          : 'bg-slate-900 border-slate-800 shadow-black/60 opacity-95'
+      className={`flex select-none flex-col overflow-hidden bg-tide-deep text-tide-ice shadow-2xl ${
+        isMaximized ? '' : `rounded-xl border ${isFocused ? 'border-tide-line shadow-black/60' : 'border-black/60 shadow-black/40'}`
       }`}
-      onMouseDown={() => focusWindow(windowState.id)}
+      onMouseDown={() => focusWindow(id)}
     >
-      {/* Title Bar */}
       <div
-        className={`h-9 px-3 flex items-center justify-between border-b cursor-move shrink-0 ${
-          windowState.isFocused
-            ? 'bg-gradient-to-r from-slate-800/90 via-slate-800 to-slate-850 border-slate-700 text-slate-100'
-            : 'bg-slate-900 border-slate-800 text-slate-400'
+        className={`flex h-9 shrink-0 items-center justify-between border-b pl-3 pr-2 ${isMaximized ? '' : 'cursor-move'} ${
+          isFocused ? 'border-tide-line bg-tide-bar text-white' : 'border-black/40 bg-tide-deep text-tide-mist'
         }`}
         onMouseDown={handleTitleBarMouseDown}
-        onDoubleClick={() => {
-          if (windowState.isMaximized) {
-            restoreWindow(windowState.id);
-          } else {
-            maximizeWindow(windowState.id);
-          }
+        onDoubleClick={(event) => {
+          if (!(event.target as HTMLElement).closest('button')) toggleMaximized();
         }}
       >
-        <div className="flex items-center space-x-2 truncate pointer-events-none">
-          {renderIcon(windowState.iconName)}
-          <span className="text-xs font-semibold tracking-wide truncate">
-            {windowState.title}
-          </span>
+        <div className="pointer-events-none flex items-center gap-2 truncate">
+          <Icon className={`h-3.5 w-3.5 shrink-0 ${isFocused ? 'text-accent' : ''}`} aria-hidden="true" />
+          <span className="truncate font-mono text-xs font-bold">{windowState.title}</span>
         </div>
 
-        {/* Window Controls (Minimize, Maximize/Restore, Close) */}
-        <div className="flex items-center space-x-1">
-          <button
-            type="button"
-            title="Minimize"
-            aria-label="Minimize"
-            onClick={(e) => {
-              e.stopPropagation();
-              minimizeWindow(windowState.id);
-            }}
-            className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-slate-700/70 text-slate-400 hover:text-white transition-colors cursor-pointer"
-          >
-            <Minus className="w-3.5 h-3.5" />
+        <div className="flex items-center gap-1">
+          <button type="button" title="Minimize" aria-label="Minimize" onClick={() => minimizeWindow(id)} className={CONTROL}>
+            <Minus className="h-3.5 w-3.5" />
           </button>
-
           <button
             type="button"
-            title={windowState.isMaximized ? 'Restore' : 'Maximize'}
-            aria-label={windowState.isMaximized ? 'Restore' : 'Maximize'}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (windowState.isMaximized) {
-                restoreWindow(windowState.id);
-              } else {
-                maximizeWindow(windowState.id);
-              }
-            }}
-            className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-slate-700/70 text-slate-400 hover:text-white transition-colors cursor-pointer"
+            title={isMaximized ? 'Restore' : 'Maximize'}
+            aria-label={isMaximized ? 'Restore' : 'Maximize'}
+            onClick={toggleMaximized}
+            className={CONTROL}
           >
-            {windowState.isMaximized ? (
-              <Copy className="w-3 h-3" />
-            ) : (
-              <Square className="w-3 h-3" />
-            )}
+            {isMaximized ? <Copy className="h-3 w-3" /> : <Square className="h-3 w-3" />}
           </button>
-
-          <button
-            type="button"
-            title="Close"
-            aria-label="Close"
-            onClick={(e) => {
-              e.stopPropagation();
-              closeWindow(windowState.id);
-            }}
-            className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-rose-600/80 text-slate-400 hover:text-white transition-colors cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
+          <button type="button" title="Close" aria-label="Close" onClick={close} className={`${CONTROL} hover:!bg-[#b3261e]`}>
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Window Body */}
-      <div className={`flex-1 relative overflow-hidden flex flex-col ${isMusicApp ? 'bg-[#f4eee2]' : 'bg-slate-950'}`}>
-        {children}
-      </div>
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
 
       {/* Resize Handle (bottom-right) */}
-      {!windowState.isMaximized && (
+      {!isMaximized && (
         <div
           onMouseDown={handleResizeMouseDown}
           className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize flex items-end justify-end p-0.5 z-20 group"
           title="Resize window"
         >
-          <div className="w-1.5 h-1.5 border-r-2 border-b-2 border-slate-600 group-hover:border-sky-400" />
+          <div className="w-1.5 h-1.5 border-r-2 border-b-2 border-tide-line group-hover:border-tide-glow" />
         </div>
       )}
     </div>

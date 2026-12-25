@@ -3,19 +3,14 @@ import { EditorDocument, getDocumentStore } from '@/features/editor/documentStor
 import { useEditorPreferences } from '@/features/editor/editorPreferences';
 import { getCaret, replaceAllMatches } from '@/features/editor/textSearch';
 import { useFind } from '@/features/editor/useFind';
+import { Notice, NoticeContent } from '@/components/shared/Notice';
 import { DocumentList } from './editor/DocumentList';
 import { EditorSurface, insertText } from './editor/EditorSurface';
 import { EditorToolbar } from './editor/EditorToolbar';
 import { FindBar } from './editor/FindBar';
 
 const MAX_FILE_BYTES = 1024 * 1024;
-const NOTICE_MS = 7_000;
 const COPIED_MS = 2_000;
-
-interface Notice {
-  text: string;
-  undo?: () => void;
-}
 
 interface TextEditorAppProps {
   document?: { id: string };
@@ -36,7 +31,7 @@ export const TextEditorApp: React.FC<TextEditorAppProps> = ({ document: requeste
   const [activeId, setActiveId] = useState<string>(requested?.id ?? documents[0].id);
   const [preferences, changePreferences] = useEditorPreferences();
   const [caret, setCaret] = useState({ line: 1, column: 1 });
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [notice, setNotice] = useState<NoticeContent | null>(null);
   const [hasCopied, setHasCopied] = useState<boolean>(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -48,11 +43,6 @@ export const TextEditorApp: React.FC<TextEditorAppProps> = ({ document: requeste
     if (requested) setActiveId(requested.id);
   }, [requested]);
   useEffect(() => setCaret({ line: 1, column: 1 }), [doc.id]);
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
-    return () => clearTimeout(timer);
-  }, [notice]);
   useEffect(() => {
     if (!hasCopied) return;
     const timer = setTimeout(() => setHasCopied(false), COPIED_MS);
@@ -123,7 +113,7 @@ export const TextEditorApp: React.FC<TextEditorAppProps> = ({ document: requeste
       await navigator.clipboard.writeText(doc.content);
       setHasCopied(true);
     } catch {
-      setNotice({ text: 'The browser did not allow copying. Select the text and press Ctrl+C.' });
+      setNotice({ text: 'Copying is not allowed here. Select the text and press Ctrl+C.' });
     }
   };
 
@@ -131,7 +121,7 @@ export const TextEditorApp: React.FC<TextEditorAppProps> = ({ document: requeste
     if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
     const key = event.key.toLowerCase();
     if (key === 'f' || key === 'h') openFind();
-    else if (key === 's') setNotice({ text: isSaved ? 'Already saved. This editor saves while you type.' : 'Not saved. The browser refused to store the text.' });
+    else if (key === 's') setNotice({ text: isSaved ? 'Already saved. This editor saves while you type.' : 'Not saved. There is no room left for this text.' });
     else return;
     event.preventDefault();
   };
@@ -202,27 +192,11 @@ export const TextEditorApp: React.FC<TextEditorAppProps> = ({ document: requeste
         </div>
       </div>
 
-      {notice && (
-        <div role="status" className="absolute bottom-10 left-1/2 z-10 flex -translate-x-1/2 items-center gap-4 whitespace-nowrap border-2 border-black bg-white px-3.5 py-2 font-mono text-xs font-bold text-ink shadow-[3px_3px_0_#000]">
-          {notice.text}
-          {notice.undo && (
-            <button
-              type="button"
-              onClick={() => {
-                notice.undo?.();
-                setNotice(null);
-              }}
-              className="cursor-pointer underline underline-offset-2"
-            >
-              Undo
-            </button>
-          )}
-        </div>
-      )}
+      {notice && <Notice notice={notice} onClose={() => setNotice(null)} />}
 
       <div className="flex h-7 shrink-0 items-center justify-between gap-3 border-t border-tide-line bg-tide-bar pl-3 pr-6 text-[11px] tabular-nums">
-        <span className={isSaved ? '' : 'font-bold text-[#ffd75e]'}>
-          {isSaved ? 'Saved in this browser' : 'Not saved: the browser refused to store the text. Download it to keep it.'}
+        <span className={isSaved ? '' : 'font-bold text-accent'}>
+          {isSaved ? 'Saved' : 'Not saved: there is no room left. Download the text to keep it.'}
         </span>
         <span className="shrink-0">
           Line {caret.line}, column {caret.column}

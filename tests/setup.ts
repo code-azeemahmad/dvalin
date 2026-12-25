@@ -51,3 +51,6 @@ try {
 } catch {
   // Ignore
 }
+
+// jsdom has no canvas; drawings are checked in a real browser
+if (typeof HTMLCanvasElement !== 'undefined') HTMLCanvasElement.prototype.getContext = () => null;
