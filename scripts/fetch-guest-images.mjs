@@ -14,9 +14,9 @@ const DOWNLOAD_TIMEOUT_MS = 600_000;
 const TARGET_DIRECTORY = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public/assets/linux');
 
 // The app checks its downloads against the same list
-const CHECKSUMS = new URL('../src/features/emulator/boot/guestImages.json', import.meta.url);
+const IMAGE_LIST = new URL('../src/features/emulator/boot/guestImages.json', import.meta.url);
 
-export const GUEST_IMAGES = Object.entries(JSON.parse(await fs.readFile(CHECKSUMS, 'utf8'))).map(([file, sha256]) => ({ file, sha256 }));
+export const GUEST_IMAGES = Object.entries(JSON.parse(await fs.readFile(IMAGE_LIST, 'utf8'))).map(([file, { sha256 }]) => ({ file, sha256 }));
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
