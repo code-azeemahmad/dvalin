@@ -1,32 +1,45 @@
 import type { V86Options } from 'v86';
-import type { DownloadProgress, EmulatorConfig } from '../types';
+import type { EmulatorConfig, LogLevel, ProgressListener } from '../types';
 import { buildGuestIso } from './guestBootImage';
-import { loadAsset, resolveRuntimeUrl } from './loadAsset';
+import { loadGuestImage } from './guestImageCache';
+import { resolveRuntimeUrl, type AssetProgressListener } from './loadAsset';
 
 interface CreateOptions {
   config: EmulatorConfig;
   screenContainer: HTMLElement | null;
   initialState?: ArrayBuffer;
-  onProgress: (progress: DownloadProgress) => void;
+  /** Receives null when the download is over. */
+  onProgress: ProgressListener;
+  onLog: (level: LogLevel, message: string) => void;
 }
 
-async function loadGuestIso(url: string, onProgress: CreateOptions['onProgress']): Promise<Uint8Array> {
-  return loadAsset(url, (loaded, total) =>
-    onProgress({
-      fileName: url.split('/').pop() ?? url,
-      fileIndex: 0,
-      fileCount: 1,
-      loaded,
-      total,
-      percent: Math.round((loaded / total) * 100),
-    })
-  );
+const BYTES_PER_MB = 1024 * 1024;
+
+/** Reports each new percent (or megabyte, if the size is unknown) instead of every network chunk. */
+function createProgressReporter(url: string, onProgress: CreateOptions['onProgress']): AssetProgressListener {
+  const fileName = url.split('/').pop() ?? url;
+  let lastStep = -1;
+  return (loaded, total) => {
+    const percent = total > 0 ? Math.floor((loaded / total) * 100) : 0;
+    const step = total > 0 ? percent : Math.floor(loaded / BYTES_PER_MB);
+    if (step === lastStep) return;
+    lastStep = step;
+    onProgress({ fileName, fileIndex: 0, fileCount: 1, loaded, total, percent });
+  };
+}
+
+async function loadGuestIso(url: string, { onProgress, onLog }: Pick<CreateOptions, 'onProgress' | 'onLog'>): Promise<Uint8Array> {
+  try {
+    return await loadGuestImage(url, createProgressReporter(url, onProgress), onLog);
+  } finally {
+    onProgress(null);
+  }
 }
 
 /** Describes the virtual machine: it boots from CD and has a second serial port for the agent shell. */
-export async function createV86Options({ config, screenContainer, initialState, onProgress }: CreateOptions): Promise<V86Options> {
+export async function createV86Options({ config, screenContainer, initialState, onProgress, onLog }: CreateOptions): Promise<V86Options> {
   if (!config.cdromUrl) throw new Error('No Linux image is configured.');
-  const iso = await loadGuestIso(config.cdromUrl, onProgress);
+  const iso = await loadGuestIso(config.cdromUrl, { onProgress, onLog });
 
   let guestIso: Uint8Array;
   try {

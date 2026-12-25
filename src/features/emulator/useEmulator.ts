@@ -11,7 +11,7 @@ export function useEmulator() {
   const manager = EmulatorManager.getInstance();
   const [status, setStatus] = useState<EmulatorStatus>(manager.getStatus());
   const [logs, setLogs] = useState<EmulatorLogEntry[]>(manager.getLogs());
-  const [progress, setProgress] = useState<DownloadProgress | null>(null);
+  const [progress, setProgress] = useState<DownloadProgress | null>(manager.getDownloadProgress());
   const [screenDimensions, setScreenDimensions] = useState<ScreenDimensions>(
     manager.getScreenDimensions()
   );

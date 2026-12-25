@@ -44,6 +44,7 @@
 - **Real Linux Terminal:** An xterm.js screen connected to a real login shell on the guest's first serial port (`/dev/ttyS0`). The guest itself provides the prompt, command history, Tab completion, job control and full-screen programs such as `vi` and `top`.
 - **Interactive File Explorer & Wallpaper Engine:** Browse built-in sample folders and instantly set high-definition wallpapers with a single double-click.
 - **Sandboxed Web Surfing:** Built-in web browser with instant search engine integration (DuckDuckGo, FrogFind, Wikipedia, Hacker News, Tiny Core) backed by a proxy that is part of the Vite dev and preview servers. A static deployment has no proxy, so there the browser opens sites directly and sites that refuse to be framed stay blank.
+- **One Linux Download:** The Terminal shows the progress of the first download (26 MB). The image is then verified and kept in the browser's Cache Storage, so later visits do not download it again unless the site ships a new version or the browser clears its storage.
 - **Persistent State Snapshots:** Resume via memory snapshots stored in browser IndexedDB (`webos_persistence_db`) with SHA-256 integrity validation.
 - **Interactive OS Laboratory:** 20 guided operating systems experiments across 7 categories (Processes, Memory, Filesystem, Permissions, Shell, Kernel, and Devices) with automated live step runners and interactive quizzes.
 

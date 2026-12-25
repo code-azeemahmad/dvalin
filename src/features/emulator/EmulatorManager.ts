@@ -6,6 +6,7 @@ import {
   ScreenDimensions,
   StateChangeListener,
   LogListener,
+  DownloadProgress,
   ProgressListener,
   ScreenSizeListener,
 } from './types';
@@ -61,6 +62,7 @@ export class EmulatorManager {
   // Listeners
   private stateListeners = new Set<StateChangeListener>();
   private logListeners = new Set<LogListener>();
+  private downloadProgress: DownloadProgress | null = null;
   private progressListeners = new Set<ProgressListener>();
   private screenSizeListeners = new Set<ScreenSizeListener>();
 
@@ -200,7 +202,10 @@ export class EmulatorManager {
         config: this.config,
         screenContainer: getScreenElement(),
         initialState,
-        onProgress: (progress) => this.progressListeners.forEach((fn) => fn(progress)),
+        onProgress: (progress) => {
+          if (generation === this.bootGeneration) this.setDownloadProgress(progress);
+        },
+        onLog: (level, message) => this.addLog(level, message),
       });
       if (generation !== this.bootGeneration) {
         this.addLog('info', 'Boot cancelled.');
@@ -362,6 +367,7 @@ export class EmulatorManager {
 
   public async destroy(): Promise<void> {
     this.bootGeneration += 1;
+    this.setDownloadProgress(null);
     this.lastError = null;
     this.isOperationLocked = false;
     this.activeOperation = null;
@@ -709,6 +715,16 @@ export class EmulatorManager {
   public onLog(listener: LogListener): () => void {
     this.logListeners.add(listener);
     return () => this.logListeners.delete(listener);
+  }
+
+  private setDownloadProgress(progress: DownloadProgress | null): void {
+    this.downloadProgress = progress;
+    this.progressListeners.forEach((fn) => fn(progress));
+  }
+
+  /** The image download in progress, or null when nothing is being downloaded. */
+  public getDownloadProgress(): DownloadProgress | null {
+    return this.downloadProgress;
   }
 
   public onProgress(listener: ProgressListener): () => void {

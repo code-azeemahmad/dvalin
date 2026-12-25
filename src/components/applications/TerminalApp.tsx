@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import '@xterm/xterm/css/xterm.css';
 import { useEmulator } from '@/features/emulator/useEmulator';
 import { EmulatorManager } from '@/features/emulator/EmulatorManager';
-import { EmulatorStatus } from '@/features/emulator/types';
+import { DownloadProgress, EmulatorStatus } from '@/features/emulator/types';
 import { connectTerminal } from '@/features/emulator/serial/connectTerminal';
 
 interface TerminalNotice {
@@ -30,10 +30,30 @@ function getNotice(status: EmulatorStatus, isReady: boolean, error: string | nul
   }
 }
 
+const toMegabytes = (bytes: number): string => (bytes / 1024 / 1024).toFixed(1);
+
+const DownloadNotice: React.FC<{ progress: DownloadProgress }> = ({ progress: { loaded, total, percent } }) => (
+  <div className="shrink-0 px-3 py-2 space-y-1.5 bg-slate-900 border-b border-slate-800 text-xs text-slate-300">
+    <span>
+      Downloading Linux: {total > 0 ? `${toMegabytes(loaded)} of ${toMegabytes(total)} MB (${percent}%)` : `${toMegabytes(loaded)} MB`}
+    </span>
+    <div
+      role="progressbar"
+      aria-label="Linux download"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={total > 0 ? percent : undefined}
+      className="h-1.5 rounded-full bg-slate-800 overflow-hidden"
+    >
+      <div className="h-full rounded-full bg-emerald-500" style={{ width: `${percent}%` }} />
+    </div>
+  </div>
+);
+
 /** A real terminal: keys go to the guest shell on ttyS0, and its bytes are drawn unchanged. */
 export const TerminalApp: React.FC = () => {
   const manager = EmulatorManager.getInstance();
-  const { status, error, bootWithSnapshotFastResume } = useEmulator();
+  const { status, progress, error, bootWithSnapshotFastResume } = useEmulator();
   const screenRef = useRef<HTMLDivElement>(null);
   const [isReady, setIsReady] = useState<boolean>(manager.getIsShellReady());
 
@@ -51,7 +71,8 @@ export const TerminalApp: React.FC = () => {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col w-full h-full bg-black overflow-hidden">
-      {notice && (
+      {progress && <DownloadNotice progress={progress} />}
+      {notice && !progress && (
         <div role="status" className="shrink-0 flex items-center justify-between gap-3 px-3 py-2 bg-slate-900 border-b border-slate-800 text-xs text-slate-300">
           <span>{notice.message}</span>
           {notice.canStart && (
