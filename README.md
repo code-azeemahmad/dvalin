@@ -43,7 +43,7 @@
   3. **Retro GUI Desktop:** Full desktop shell with draggable, resizable, minimizable windows, top menu bar, and centered glassmorphism dock.
 - **Real Linux Terminal:** An xterm.js screen connected to a real login shell on the guest's first serial port (`/dev/ttyS0`). The guest itself provides the prompt, command history, Tab completion, job control and full-screen programs such as `vi` and `top`.
 - **Interactive File Explorer & Wallpaper Engine:** Browse built-in sample folders and instantly set high-definition wallpapers with a single double-click.
-- **Sandboxed Web Surfing:** Built-in web browser with instant search engine integration (DuckDuckGo, FrogFind, Wikipedia, Hacker News, Tiny Core) backed by a proxy that is part of the Vite dev and preview servers. A static deployment has no proxy, so there the browser opens sites directly and sites that refuse to be framed stay blank.
+- **Sandboxed Web Surfing:** A browser with built-in search and a year dial that opens sites as they were in any year since 1996. The Vite dev and preview servers include a proxy that opens live pages; a static deployment has none, so sites that refuse to be framed open there as a copy from the Internet Archive.
 - **One Linux Download:** The Terminal shows the progress of the first download (26 MB). The image is then verified and kept in the browser's Cache Storage, so later visits do not download it again unless the site ships a new version or the browser clears its storage.
 - **Persistent State Snapshots:** Resume via memory snapshots stored in browser IndexedDB (`webos_persistence_db`) with SHA-256 integrity validation.
 - **Interactive OS Laboratory:** 20 guided operating systems experiments across 7 categories (Processes, Memory, Filesystem, Permissions, Shell, Kernel, and Devices) with automated live step runners and interactive quizzes.
@@ -65,7 +65,7 @@ WebOS guides the user through an authentic operating system startup and desktop 
                                             ▼
 +-----------------------------------------------------------------------------------------+
 |                               2. User Authentication Screen                             |
-|   - Retro user profile ("Dash") with stylized avatar doodle                             |
+|   - Retro user profile ("Durin") with stylized avatar doodle                             |
 |   - Password input field and welcome greeting                                           |
 |   - Smooth fade-in transition into the GUI workspace                                    |
 +-----------------------------------------------------------------------------------------+
@@ -166,17 +166,11 @@ WebOS includes a suite of authentic desktop applications accessible via the desk
 - Clean and decluttered UI free from unnecessary notification banners or obstructive buttons.
 
 ### 3. Sandboxed Web Browser ([BrowserApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/BrowserApp.tsx))
-- In-browser web navigation complete with navigation bar (Back, Forward, Reload, Home, Address input).
-- Instant quick-search tiles:
-  - **DuckDuckGo:** Privacy-focused web search engine returning live HTML search results.
-  - **FrogFind:** Lightweight retro search engine designed for minimal and vintage web browsers.
-  - **Wikipedia:** Mobile-optimized world encyclopedia.
-  - **Hacker News:** Live tech discussions and programming news.
-  - **Tiny Core Linux:** Official project site and documentation.
-  - **wttr.in:** Real-time worldwide weather forecast.
-  - **Wiby:** Curated search engine for lightweight, text-oriented websites.
-- **Proxy (dev and preview servers only):** `/api/proxy?url=...` fetches a page without its frame-blocking headers. Proxied pages run in a sandbox with an isolated origin, so sites that need cookies or storage may not work.
-- **Static deployments:** there is no proxy; the app detects this and frames sites directly.
+- **Search:** one results page with web results from [Mwmbl](https://mwmbl.org/) (a non-profit, open search engine), Wikipedia and Hacker News, all through their public interfaces. The big search engines cannot be shown: they answer the proxy with a bot check (DuckDuckGo, Google, Brave) or unrelated results (Bing).
+- **Year dial:** opens sites as the Internet Archive saved them in any year since 1996.
+- **Proxy (dev and preview servers only):** `/api/proxy?url=...` fetches a page without its frame-blocking headers. Proxied pages run in a sandbox with an isolated origin and temporary stand-ins for storage and cookies, so signing in does not work.
+- **Static deployments:** there is no proxy. Sites that allow framing open live; others open as the latest copy from the Internet Archive. "Open the site directly" and "Open in a new tab" are always one click away.
+- **Outside services:** searches go from the user's browser to Mwmbl, Wikipedia and Hacker News (Algolia), and the addresses of saved copies to the Internet Archive.
 - **SSRF protection:** only `http` and `https`; every resolved address and every redirect is checked, and private, loopback, link-local and reserved ranges (IPv4 and IPv6) are refused. Size and time are limited.
 
 ### 4. Tiny Core Linux GUI ([LinuxDesktopApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/LinuxDesktopApp.tsx))
@@ -209,7 +203,7 @@ WebOS includes a suite of authentic desktop applications accessible via the desk
 
 These apps, like File Explorer, belong to the host page. They show built-in content and do not read or write files in the Linux guest.
 
-- **Text Editor ([TextEditorApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/TextEditorApp.tsx)):** Lightweight notepad for writing notes, journal entries, and shell scripts.
+- **Text Editor ([TextEditorApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/TextEditorApp.tsx)):** Documents are saved in this browser (`localStorage`) while you type, not in the Linux guest. Document list with rename, delete and undo; find and replace; line wrap; text size; paper and night looks; opening and downloading text files.
 - **Calculator ([CalculatorApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/CalculatorApp.tsx)):** Arithmetic calculator with tape history.
 - **Messages ([MessagesApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/MessagesApp.tsx)):** System communications and notifications log.
 - **Trash ([TrashApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/TrashApp.tsx)):** Recycle bin and archive management.
@@ -319,6 +313,7 @@ node tests/boot/test-phase7-experiments.mjs
 - **Desktop Shell & Retro Flow ([retroDesktop.test.tsx](file:///home/ubuntu/projects/webos/tests/desktop/retroDesktop.test.tsx)):** 15 tests verifying the Booting screen, User Sign-In screen, Top Menu Bar clock, Retro Dock launching, File Explorer wallpaper setting, and the Browser with and without a proxy.
 - **Terminal ([TerminalApp.test.tsx](tests/desktop/TerminalApp.test.tsx), [guestSerial.test.ts](tests/emulator/serial/guestSerial.test.ts)):** keys, output, sizing and honest states of the terminal, and the command runner used by OS Lab.
 - **Guest image and proxy ([guestBootImage.test.ts](tests/emulator/boot/guestBootImage.test.ts), [webProxy.test.ts](tests/server/webProxy.test.ts)):** the changed ISO files, and refused addresses, redirects and limits.
+- **Browser and Text Editor ([tests/browser/](tests/browser/), [tests/editor/](tests/editor/)):** addresses, routes, history, search sources, stored documents, find and replace, and both interfaces.
 - **Emulator Manager ([EmulatorManager.test.ts](file:///home/ubuntu/projects/webos/tests/emulator/EmulatorManager.test.ts)):** verifies configuration validation and state transitions; [EmulatorManager.vm.test.ts](tests/emulator/EmulatorManager.vm.test.ts) covers boot, restore, reboot and shutdown against a stand-in VM.
 - **Snapshot Storage ([SnapshotStorage.test.ts](file:///home/ubuntu/projects/webos/tests/persistence/SnapshotStorage.test.ts)):** 11 tests verifying IndexedDB snapshot creation, retrieval, deletion, schema migration, and SHA-256 checksum integrity.
 - **Window Management ([WindowContext.test.tsx](file:///home/ubuntu/projects/webos/tests/desktop/WindowContext.test.tsx)):** 5 tests verifying focus stacking, minimization, maximization, bounds constraint, and window closing.
@@ -389,7 +384,7 @@ webos/
 ├── src/                          # Application source code
 │   ├── components/
 │   │   ├── applications/         # Desktop application views
-│   │   │   ├── BrowserApp.tsx    # Sandboxed web browser with search portals
+│   │   │   ├── BrowserApp.tsx    # Sandboxed web browser with search and year dial
 │   │   │   ├── ControlPanelApp.tsx # Display, wallpaper, audio & VM settings
 │   │   │   ├── FileExplorerApp.tsx # Hierarchical file manager & wallpaper picker
 │   │   │   ├── LinuxDesktopApp.tsx # Native Xvesa/FLWM 1024x768 display

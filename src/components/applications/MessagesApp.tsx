@@ -3,7 +3,7 @@ import { Send, Circle } from 'lucide-react';
 
 interface ChatMessage {
   id: string;
-  sender: 'Dash' | 'You' | 'System';
+  sender: 'Durin' | 'You' | 'System';
   text: string;
   time: string;
 }
@@ -11,37 +11,37 @@ interface ChatMessage {
 const INITIAL_MESSAGES: ChatMessage[] = [
   {
     id: 'm1',
-    sender: 'Dash',
-    text: 'Hey Dash! Welcome to Dvalin OS, created by Azeem Ahmad.',
+    sender: 'Durin',
+    text: 'Hey Durin! Welcome to Dvalin OS, created by Azeem Ahmad.',
     time: '20:00',
   },
   {
     id: 'm2',
-    sender: 'Dash',
+    sender: 'Durin',
     text: 'Everything in this system is powered by a genuine 32-bit x86 Linux machine running right in your browser via WebAssembly (v86).',
     time: '20:01',
   },
   {
     id: 'm3',
-    sender: 'Dash',
+    sender: 'Durin',
     text: 'You can open the Terminal (>_) from the dock to run real Linux commands like `uname -a`, `ls -la`, `cat /proc/cpuinfo`, and `top`.',
     time: '20:02',
   },
   {
     id: 'm4',
-    sender: 'Dash',
-    text: "Double-click ReadMe.txt or Dash's Journal on your desktop to edit, save, or write new notes.",
+    sender: 'Durin',
+    text: "Double-click ReadMe.txt or Durin's Journal on your desktop to edit, save, or write new notes.",
     time: '20:03',
   },
   {
     id: 'm5',
-    sender: 'Dash',
+    sender: 'Durin',
     text: 'Use the Control Panel to customize your wallpaper, test VM snapshots, or configure display scaling.',
     time: '20:04',
   },
   {
     id: 'm6',
-    sender: 'Dash',
+    sender: 'Durin',
     text: "Enjoy your session! Send a message below if you want to chat or have questions about the system.",
     time: '20:05',
   },
@@ -70,7 +70,7 @@ export const MessagesApp: React.FC = () => {
     setTimeout(() => {
       const replyMsg: ChatMessage = {
         id: `reply-${Date.now()}`,
-        sender: 'Dash',
+        sender: 'Durin',
         text: `Got your message: "${text}". The guest Linux kernel is running smoothly at 100% health! Try running \`cat /proc/uptime\` in the Terminal!`,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
@@ -94,7 +94,7 @@ export const MessagesApp: React.FC = () => {
               <Circle className="w-2.5 h-2.5 fill-emerald-400 text-emerald-400 absolute -bottom-0.5 -right-0.5" />
             </div>
             <div className="flex-1 truncate">
-              <div className="font-semibold text-xs text-white">Dash</div>
+              <div className="font-semibold text-xs text-white">Durin</div>
               <div className="text-[10px] text-slate-400 truncate">Online · Dvalin OS</div>
             </div>
           </div>
@@ -106,7 +106,7 @@ export const MessagesApp: React.FC = () => {
         {/* Header */}
         <div className="h-10 px-4 bg-slate-950/60 border-b border-slate-800 flex items-center justify-between text-xs">
           <div className="flex items-center space-x-2">
-            <span className="font-bold text-slate-200">Dash</span>
+            <span className="font-bold text-slate-200">Durin</span>
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 font-mono">
               Active Now
             </span>

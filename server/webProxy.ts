@@ -17,9 +17,47 @@ const PAGE_HEADERS = {
   'Cache-Control': 'no-store',
 };
 
-/** Links and searches are reported to the Browser app, which then loads the new page. */
+/**
+ * Links and searches are reported to the Browser app, which then loads the new page.
+ * The sandbox refuses storage, cookies and history. Many pages stop with an error when that happens,
+ * so they get stand-ins that last until the page is closed and are visible to that page only.
+ */
 const NAVIGATION_SCRIPT = `<script>
 (function () {
+  function createStorage() {
+    var items = new Map();
+    return {
+      getItem: function (key) { return items.has(String(key)) ? items.get(String(key)) : null; },
+      setItem: function (key, value) { items.set(String(key), String(value)); },
+      removeItem: function (key) { items.delete(String(key)); },
+      clear: function () { items.clear(); },
+      key: function (index) { return Array.from(items.keys())[index] || null; },
+      get length() { return items.size; }
+    };
+  }
+  ['localStorage', 'sessionStorage'].forEach(function (name) {
+    Object.defineProperty(window, name, { value: createStorage(), configurable: true });
+  });
+  var cookies = new Map();
+  Object.defineProperty(document, 'cookie', {
+    configurable: true,
+    get: function () { return Array.from(cookies, function (pair) { return pair.join('='); }).join('; '); },
+    set: function (text) {
+      var pair = String(text).split(';')[0];
+      var split = pair.indexOf('=');
+      if (split > 0) cookies.set(pair.slice(0, split).trim(), pair.slice(split + 1).trim());
+    }
+  });
+  ['pushState', 'replaceState'].forEach(function (name) {
+    var original = History.prototype[name];
+    History.prototype[name] = function (state, title) {
+      try { original.apply(this, arguments); } catch (error) { try { original.call(this, state, title); } catch (ignored) { /* the page goes on without it */ } }
+    };
+  });
+  window.open = function (url) {
+    if (url) go(new URL(url, document.baseURI).href);
+    return null;
+  };
   function go(url) { window.parent.postMessage({ type: 'WEBOS_NAVIGATE', url: url }, '*'); }
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href]');
@@ -74,7 +112,9 @@ function sendError(res: ServerResponse, error: unknown): void {
     res,
     statusCode,
     'text/html; charset=utf-8',
-    `<!doctype html><title>Page not available</title><body style="font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:2rem"><h2>This page cannot be shown</h2><p style="color:#94a3b8">${escapeHtml(message)}</p>`
+    // The Browser app replaces this page with its own message; the text is for anyone who opens it directly
+    `<!doctype html><title>Page not available</title><body style="font-family:monospace;background:#041019;color:#d3f1f7;padding:2rem"><h2>This page cannot be shown</h2><p>${escapeHtml(message)}</p>
+<script>window.parent.postMessage({ type: 'WEBOS_ERROR', message: ${JSON.stringify(message).replace(/</g, '\\u003c')} }, '*');</script>`
   );
 }
 

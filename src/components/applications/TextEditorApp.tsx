@@ -1,231 +1,247 @@
-import React, { useEffect, useState } from 'react';
-import { Save, Plus, FileText, Check, Copy } from 'lucide-react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { EditorDocument, getDocumentStore } from '@/features/editor/documentStore';
+import { useEditorPreferences } from '@/features/editor/editorPreferences';
+import { getCaret, replaceAllMatches } from '@/features/editor/textSearch';
+import { useFind } from '@/features/editor/useFind';
+import { DocumentList } from './editor/DocumentList';
+import { EditorSurface, insertText } from './editor/EditorSurface';
+import { EditorToolbar } from './editor/EditorToolbar';
+import { FindBar } from './editor/FindBar';
 
-interface FileDoc {
-  id: string;
-  title: string;
-  content: string;
-  isModified?: boolean;
+const MAX_FILE_BYTES = 1024 * 1024;
+const NOTICE_MS = 7_000;
+const COPIED_MS = 2_000;
+
+interface Notice {
+  text: string;
+  undo?: () => void;
 }
-
-const DEFAULT_DOCS: FileDoc[] = [
-  {
-    id: 'readme',
-    title: 'ReadMe.txt',
-    content: `===================================================================
-                       WELCOME TO DVALIN OS
-                  Created & Designed by Azeem Ahmad
-===================================================================
-
-Dvalin OS is a modern web-based desktop environment hosting a 
-GENUINE 32-bit x86 Linux operating system running right in your
-browser via WebAssembly and v86 emulation!
-
-KEY CAPABILITIES & ARCHITECTURE:
---------------------------------
-1. REAL LINUX KERNEL:
-   - Operating System: Tiny Core Linux 17.1 (i686)
-   - Linux Kernel: 6.18.35-tinycore
-   - Hardware: Emulated x86 PC with 128MB RAM, SeaBIOS, VGA BIOS
-   - Shell: BusyBox Ash Shell with standard GNU/Linux toolchain
-
-2. TERMINAL (Bottom Dock '>_'):
-   - Execute real Linux commands directly in the guest!
-   - Try running:
-       * uname -a          (View Linux kernel build details)
-       * ls -la /          (Inspect the root filesystem)
-       * cat /proc/cpuinfo (View emulated x86 CPU details)
-       * free -m           (Inspect system memory usage)
-       * ps                (View active guest processes)
-       * top               (Interactive process monitor)
-
-3. FILE EXPLORER (Vintage PC icon):
-   - Browse virtual guest directories and storage files.
-
-4. CALCULATOR (Desktop icon):
-   - Retro pixel calculator with complete arithmetic operations.
-
-5. MESSAGES (Bottom Dock icon with red badge):
-   - 6 new incoming messages from Dash and system daemons.
-
-6. CONTROL PANEL:
-   - Customize wallpaper, sound, display scale, and system snapshots.
-
-Enjoy exploring Dvalin OS!
-`,
-  },
-  {
-    id: 'journal',
-    title: "Dash's Journal.txt",
-    content: `===================================================================
-                     DASH'S PERSONAL JOURNAL
-===================================================================
-
-[Day 1 - The Spark]
-Today I set out to build Dvalin OS. Most web desktops are just fake
-React mockups that echo static strings. I wanted something real—a true
-x86 machine booting genuine Linux in the browser. 
-
-[Day 5 - The Kernel Boots]
-SeaBIOS fired up, VGA BIOS initialized, and then... "Linux version 6.18"!
-Seeing Tiny Core Linux take over the virtual hardware was magical.
-The ash shell works, /proc is populated, and memory is managed by the
-real kernel.
-
-[Day 12 - Pixel Sunset]
-I designed the desktop interface with a retro pixel sunset backdrop.
-The warm oranges and purples remind me of classic operating systems from
-the late 90s, but with modern smoothness.
-
-[Day 20 - Release]
-Everything is connected: real Linux commands in the Terminal, file
-management, retro calculator, messaging, and snapshot persistence.
-If you're reading this, welcome to the machine!
-
-- Dash
-`,
-  },
-];
 
 interface TextEditorAppProps {
   document?: { id: string };
 }
 
-export const TextEditorApp: React.FC<TextEditorAppProps> = ({ document }) => {
-  const [docs, setDocs] = useState<FileDoc[]>(DEFAULT_DOCS);
-  const [activeDocId, setActiveDocId] = useState<string>('readme');
-  const [copied, setCopied] = useState<boolean>(false);
-  const [saved, setSaved] = useState<boolean>(false);
+function download({ title, content }: EditorDocument): void {
+  const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
+  const link = window.document.createElement('a');
+  link.href = url;
+  link.download = title;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+export const TextEditorApp: React.FC<TextEditorAppProps> = ({ document: requested }) => {
+  const store = getDocumentStore();
+  const { documents, isSaved } = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const [activeId, setActiveId] = useState<string>(requested?.id ?? documents[0].id);
+  const [preferences, changePreferences] = useEditorPreferences();
+  const [caret, setCaret] = useState({ line: 1, column: 1 });
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [hasCopied, setHasCopied] = useState<boolean>(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const doc = documents.find(({ id }) => id === activeId) ?? documents[0];
+  const find = useFind(doc.content);
 
   useEffect(() => {
-    if (document) setActiveDocId(document.id);
-  }, [document]);
+    if (requested) setActiveId(requested.id);
+  }, [requested]);
+  useEffect(() => setCaret({ line: 1, column: 1 }), [doc.id]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  useEffect(() => {
+    if (!hasCopied) return;
+    const timer = setTimeout(() => setHasCopied(false), COPIED_MS);
+    return () => clearTimeout(timer);
+  }, [hasCopied]);
 
-  const activeDoc = docs.find((d) => d.id === activeDocId) || docs[0];
+  const setContent = (content: string): void => store.update(doc.id, { content });
 
-  const handleContentChange = (newContent: string) => {
-    setDocs((prev) =>
-      prev.map((d) => (d.id === activeDocId ? { ...d, content: newContent, isModified: true } : d))
-    );
+  const moveCaret = (): void => {
+    const textarea = textareaRef.current;
+    if (textarea) setCaret(getCaret(textarea.value, textarea.selectionEnd));
   };
 
-  const handleNewDoc = () => {
-    const newId = `doc-${Date.now()}`;
-    const newDoc: FileDoc = {
-      id: newId,
-      title: `Untitled-${docs.length + 1}.txt`,
-      content: '',
-      isModified: true,
-    };
-    setDocs((prev) => [...prev, newDoc]);
-    setActiveDocId(newId);
+  const openFind = (): void => {
+    const textarea = textareaRef.current;
+    find.open(textarea ? textarea.value.slice(textarea.selectionStart, textarea.selectionEnd) : '');
   };
 
-  const handleSave = () => {
-    setDocs((prev) =>
-      prev.map((d) => (d.id === activeDocId ? { ...d, isModified: false } : d))
-    );
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+  const closeFind = (): void => {
+    const match = find.matches[find.activeMatch];
+    find.close();
+    textareaRef.current?.focus();
+    if (match) textareaRef.current?.setSelectionRange(match.start, match.end);
   };
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(activeDoc.content).catch(() => {});
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const replaceRange = (start: number, end: number, text: string): void => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const focused = window.document.activeElement;
+    textarea.focus();
+    textarea.setSelectionRange(start, end);
+    insertText(textarea, text, setContent);
+    if (focused instanceof HTMLElement) focused.focus();
   };
 
-  const lineCount = activeDoc.content.split('\n').length;
-  const wordCount = activeDoc.content.trim() ? activeDoc.content.trim().split(/\s+/).length : 0;
-  const charCount = activeDoc.content.length;
+  const replaceOne = (): void => {
+    const match = find.matches[find.activeMatch];
+    if (match) replaceRange(match.start, match.end, find.state.replacement);
+  };
+
+  const replaceAll = (): void => {
+    const { query, replacement, matchCase } = find.state;
+    const count = find.matches.length;
+    replaceRange(0, doc.content.length, replaceAllMatches(doc.content, query, replacement, matchCase));
+    setNotice({ text: `Replaced ${count} ${count === 1 ? 'match' : 'matches'}` });
+  };
+
+  const openFile = async (file: File | undefined): Promise<void> => {
+    if (!file) return;
+    if (file.size > MAX_FILE_BYTES) {
+      setNotice({ text: `${file.name} is larger than 1 MB, the most this editor opens` });
+      return;
+    }
+    try {
+      const text = await file.text();
+      if (text.includes('\0')) {
+        setNotice({ text: `${file.name} is not a text file` });
+        return;
+      }
+      setActiveId(store.create(file.name, text.replace(/\r\n?/g, '\n')));
+    } catch {
+      setNotice({ text: `${file.name} could not be read` });
+    }
+  };
+
+  const copyAll = async (): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(doc.content);
+      setHasCopied(true);
+    } catch {
+      setNotice({ text: 'The browser did not allow copying. Select the text and press Ctrl+C.' });
+    }
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent): void => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+    const key = event.key.toLowerCase();
+    if (key === 'f' || key === 'h') openFind();
+    else if (key === 's') setNotice({ text: isSaved ? 'Already saved. This editor saves while you type.' : 'Not saved. The browser refused to store the text.' });
+    else return;
+    event.preventDefault();
+  };
+
+  const words = doc.content.trim() ? doc.content.trim().split(/\s+/).length : 0;
 
   return (
-    <div className="flex flex-col h-full w-full bg-slate-900 text-slate-100 font-sans select-none overflow-hidden">
-      {/* Top Tab Bar */}
-      <div className="h-9 px-2 bg-slate-950 border-b border-slate-800 flex items-center justify-between shrink-0">
-        <div className="flex items-center space-x-1 overflow-x-auto no-scrollbar">
-          {docs.map((doc) => (
+    <div onKeyDown={handleKeyDown} className="relative flex h-full w-full select-none flex-col overflow-hidden bg-tide-deep font-sans text-tide-ice">
+      <EditorToolbar
+        title={doc.title}
+        preferences={preferences}
+        hasCopied={hasCopied}
+        onChange={changePreferences}
+        onFind={openFind}
+        onCopy={() => void copyAll()}
+        onDownload={() => download(doc)}
+      />
+      <div className="flex min-h-0 flex-1">
+        {preferences.isListOpen && (
+          <DocumentList
+            documents={documents}
+            activeId={doc.id}
+            onSelect={setActiveId}
+            onCreate={() => {
+              setActiveId(store.create());
+              setTimeout(() => textareaRef.current?.focus(), 0);
+            }}
+            onOpenFile={() => fileRef.current?.click()}
+            onRename={(id, title) => store.update(id, { title })}
+            onRemove={(removed) => {
+              const undo = store.remove(removed.id);
+              setNotice({
+                text: `Deleted ${removed.title}`,
+                undo: () => {
+                  undo();
+                  setActiveId(removed.id);
+                },
+              });
+            }}
+            onRestore={(edited) => setNotice({ text: `Restored the original ${edited.title}`, undo: store.restoreOriginal(edited.id) })}
+          />
+        )}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {find.isOpen && (
+            <FindBar
+              state={find.state}
+              matchCount={find.matches.length}
+              activeMatch={find.activeMatch}
+              focusRequest={find.focusRequest}
+              onChange={find.change}
+              onStep={find.step}
+              onReplace={replaceOne}
+              onReplaceAll={replaceAll}
+              onClose={closeFind}
+            />
+          )}
+          <EditorSurface
+            key={doc.id}
+            content={doc.content}
+            caretLine={caret.line}
+            matches={find.matches}
+            activeMatch={find.activeMatch}
+            preferences={preferences}
+            textareaRef={textareaRef}
+            onChange={setContent}
+            onCaretMove={moveCaret}
+          />
+        </div>
+      </div>
+
+      {notice && (
+        <div role="status" className="absolute bottom-10 left-1/2 z-10 flex -translate-x-1/2 items-center gap-4 whitespace-nowrap border-2 border-black bg-white px-3.5 py-2 font-mono text-xs font-bold text-ink shadow-[3px_3px_0_#000]">
+          {notice.text}
+          {notice.undo && (
             <button
-              key={doc.id}
               type="button"
-              onClick={() => setActiveDocId(doc.id)}
-              className={`flex items-center space-x-1.5 px-3 py-1 rounded-t-md text-xs font-mono transition-colors cursor-pointer ${
-                activeDocId === doc.id
-                  ? 'bg-slate-800 text-sky-400 font-bold border-t-2 border-sky-400'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
-              }`}
+              onClick={() => {
+                notice.undo?.();
+                setNotice(null);
+              }}
+              className="cursor-pointer underline underline-offset-2"
             >
-              <FileText className="w-3 h-3" />
-              <span className="truncate max-w-[120px]">{doc.title}</span>
-              {doc.isModified && <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />}
+              Undo
             </button>
-          ))}
-          <button
-            type="button"
-            onClick={handleNewDoc}
-            title="New Document"
-            className="p-1 hover:bg-slate-800 rounded text-slate-400 hover:text-white cursor-pointer ml-1"
-          >
-            <Plus className="w-3.5 h-3.5" />
-          </button>
+          )}
         </div>
+      )}
 
-        {/* Action Buttons */}
-        <div className="flex items-center space-x-1.5">
-          <button
-            type="button"
-            onClick={handleCopy}
-            title="Copy Text to Clipboard"
-            className="flex items-center space-x-1 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs cursor-pointer transition-colors"
-          >
-            {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-            <span className="hidden sm:inline">{copied ? 'Copied' : 'Copy'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            title="Save Document"
-            className="flex items-center space-x-1 px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium cursor-pointer transition-colors"
-          >
-            {saved ? <Check className="w-3 h-3 text-white" /> : <Save className="w-3 h-3" />}
-            <span>{saved ? 'Saved' : 'Save'}</span>
-          </button>
-        </div>
+      <div className="flex h-7 shrink-0 items-center justify-between gap-3 border-t border-tide-line bg-tide-bar pl-3 pr-6 text-[11px] tabular-nums">
+        <span className={isSaved ? '' : 'font-bold text-[#ffd75e]'}>
+          {isSaved ? 'Saved in this browser' : 'Not saved: the browser refused to store the text. Download it to keep it.'}
+        </span>
+        <span className="shrink-0">
+          Line {caret.line}, column {caret.column}
+          <span className="ml-4">{words} {words === 1 ? 'word' : 'words'}</span>
+        </span>
       </div>
 
-      {/* Editor Content Area */}
-      <div className="flex-1 flex overflow-hidden bg-slate-950 font-mono text-xs">
-        {/* Line Numbers Gutter */}
-        <div className="w-12 py-3 bg-slate-900 border-r border-slate-800 text-right pr-2 text-slate-600 select-none overflow-hidden shrink-0">
-          {Array.from({ length: Math.max(lineCount, 25) }, (_, i) => (
-            <div key={i + 1} className="leading-5">
-              {i + 1}
-            </div>
-          ))}
-        </div>
-
-        {/* Text Area */}
-        <textarea
-          value={activeDoc.content}
-          onChange={(e) => handleContentChange(e.target.value)}
-          spellCheck={false}
-          className="flex-1 p-3 bg-transparent text-slate-200 outline-none resize-none leading-5 font-mono select-text"
-          placeholder="Start typing your document..."
-        />
-      </div>
-
-      {/* Status Bar */}
-      <div className="h-6 px-3 bg-slate-950 border-t border-slate-800 flex items-center justify-between text-[10px] font-mono text-slate-500 shrink-0">
-        <div className="flex items-center space-x-3">
-          <span>UTF-8</span>
-          <span>Plain Text</span>
-        </div>
-        <div className="flex items-center space-x-3">
-          <span>{lineCount} lines</span>
-          <span>{wordCount} words</span>
-          <span>{charCount} chars</span>
-        </div>
-      </div>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="text/*,.txt,.md,.sh,.c,.h,.py,.js,.ts,.json,.csv,.log,.conf"
+        className="hidden"
+        aria-hidden="true"
+        tabIndex={-1}
+        onChange={(event) => {
+          void openFile(event.target.files?.[0]);
+          event.target.value = '';
+        }}
+      />
     </div>
   );
 };

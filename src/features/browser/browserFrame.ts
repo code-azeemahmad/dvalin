@@ -21,13 +21,23 @@ export function isWebUrl(value: unknown): value is string {
   }
 }
 
-/** Returns the address a framed page asks to open, or null if the message is not from that page. */
-export function readNavigation(event: MessageEvent, frame: Window | null | undefined): string | null {
+function readFrameMessage(event: MessageEvent, frame: Window | null | undefined, type: string): Record<string, unknown> | null {
   if (!frame || event.source !== frame) return null;
   const data: unknown = event.data;
   if (typeof data !== 'object' || data === null) return null;
-  const { type, url } = data as { type?: unknown; url?: unknown };
-  return type === 'WEBOS_NAVIGATE' && isWebUrl(url) ? url : null;
+  return (data as { type?: unknown }).type === type ? (data as Record<string, unknown>) : null;
+}
+
+/** Returns the address a framed page asks to open, or null if the message is not from that page. */
+export function readNavigation(event: MessageEvent, frame: Window | null | undefined): string | null {
+  const url = readFrameMessage(event, frame, 'WEBOS_NAVIGATE')?.url;
+  return isWebUrl(url) ? url : null;
+}
+
+/** Returns why the proxy could not load the page. */
+export function readPageError(event: MessageEvent, frame: Window | null | undefined): string | null {
+  const message = readFrameMessage(event, frame, 'WEBOS_ERROR')?.message;
+  return typeof message === 'string' ? message.slice(0, 200) : null;
 }
 
 const BASE_SANDBOX = 'allow-scripts allow-forms allow-popups allow-modals allow-downloads';

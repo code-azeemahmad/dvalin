@@ -111,7 +111,7 @@ describe('desktop shortcuts', () => {
     render(<><RetroDesktopIcons /><Editor /></>);
     clickIcon('ReadMe.txt');
     expect(editorText()).toContain('WELCOME TO DVALIN OS');
-    clickIcon("Dash's Journal");
+    clickIcon("Durin's Journal");
     expect(editorText()).not.toContain('WELCOME TO DVALIN OS');
     clickIcon('ReadMe.txt');
     expect(editorText()).toContain('WELCOME TO DVALIN OS');

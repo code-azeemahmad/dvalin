@@ -9,6 +9,8 @@ import { isPublicAddress } from './addressPolicy';
 const MAX_REDIRECTS = 5;
 const MAX_BYTES = 10 * 1024 * 1024;
 const TIMEOUT_MS = 15_000;
+/** Node allows 250 ms per address, too short for a server on another continent. */
+const CONNECT_ATTEMPT_MS = 3_000;
 
 const REQUEST_HEADERS = {
   'User-Agent':
@@ -86,10 +88,16 @@ function request(url: URL, policy: FetchPolicy, signal: AbortSignal): Promise<ht
   if (isIP(literal) && !policy.isAllowedAddress(literal)) return Promise.reject(forbidden());
 
   const client = url.protocol === 'https:' ? https : http;
+  // autoSelectFamilyAttemptTimeout is passed on to the socket
+  const options: https.RequestOptions & { autoSelectFamilyAttemptTimeout: number } = {
+    headers: REQUEST_HEADERS,
+    lookup: createLookup(policy),
+    signal,
+    agent: false,
+    autoSelectFamilyAttemptTimeout: CONNECT_ATTEMPT_MS,
+  };
   return new Promise((resolve, reject) => {
-    client
-      .get(url, { headers: REQUEST_HEADERS, lookup: createLookup(policy), signal, agent: false }, resolve)
-      .on('error', reject);
+    client.get(url, options, resolve).on('error', reject);
   });
 }
 

@@ -124,7 +124,7 @@ const INITIAL_FS: DirectoryMap = {
     { name: 'kernel_notes.txt', type: 'file', size: '3.1 KB', modified: 'Nov 21 18:45', ext: 'txt' },
   ],
   '/home/tc/Journal': [
-    { name: "Dash's Journal.txt", type: 'file', size: '1.5 KB', modified: 'Nov 21 19:15', ext: 'txt' },
+    { name: "Durin's Journal.txt", type: 'file', size: '1.5 KB', modified: 'Nov 21 19:15', ext: 'txt' },
     { name: 'ideas.txt', type: 'file', size: '890 B', modified: 'Nov 21 19:40', ext: 'txt' },
   ],
   '/etc': [
