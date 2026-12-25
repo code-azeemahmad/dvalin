@@ -46,6 +46,7 @@ vi.mock('@/features/emulator/boot/createV86Options', () => ({
 }));
 
 const { EmulatorManager } = await import('@/features/emulator/EmulatorManager');
+const { createV86Options } = await import('@/features/emulator/boot/createV86Options');
 const { SnapshotStorage, computeHardwareConfigHash } = await import('@/services/persistence');
 const manager = EmulatorManager.getInstance();
 
@@ -164,5 +165,30 @@ describe('EmulatorManager with a running VM', () => {
     manager.setKeyboardCapture(true);
     expect(vm.keyboard_set_status).toHaveBeenLastCalledWith(true);
     manager.setKeyboardCapture(false);
+  });
+
+  it('forgets the download when Linux is stopped midway', async () => {
+    const progress = { fileName: 'a.iso', fileIndex: 0, fileCount: 1, loaded: 1, total: 4, percent: 25 };
+    let report: (value: typeof progress | null) => void = () => {};
+    let finish: () => void = () => {};
+    vi.mocked(createV86Options).mockImplementationOnce(({ onProgress }) => {
+      report = onProgress;
+      return new Promise((resolve) => {
+        finish = () => resolve({} as Awaited<ReturnType<typeof createV86Options>>);
+      });
+    });
+    const boot = manager.boot();
+    await vi.waitFor(() => expect(createV86Options).toHaveBeenCalled());
+    await vi.waitFor(() => {
+      report(progress);
+      expect(manager.getDownloadProgress()).toEqual(progress);
+    });
+
+    await manager.destroy();
+    expect(manager.getDownloadProgress()).toBeNull();
+    report(progress);
+    expect(manager.getDownloadProgress()).toBeNull();
+    finish();
+    await boot;
   });
 });

@@ -66,6 +66,31 @@ describe('TerminalApp', () => {
   });
   const render = (): void => act(() => root.render(<TerminalApp />));
 
+  it('shows how much of Linux has been downloaded, also when opened midway', () => {
+    const progress = { fileName: 'TinyCore-17.1.iso', fileIndex: 0, fileCount: 1, loaded: 13 * 1024 * 1024, total: 26 * 1024 * 1024, percent: 50 };
+    vi.spyOn(manager, 'onStateChange').mockImplementation((listener) => {
+      listener('initializing');
+      return () => {};
+    });
+    vi.spyOn(manager, 'getDownloadProgress').mockReturnValue(progress);
+    let report: (value: typeof progress | null) => void = () => {};
+    vi.spyOn(manager, 'onProgress').mockImplementation((listener) => {
+      report = listener;
+      return () => {};
+    });
+    render();
+    const bar = (): Element | null => container.querySelector('[role="progressbar"]');
+    expect(container.textContent).toContain('Downloading Linux: 13.0 of 26.0 MB (50%)');
+    expect(bar()?.getAttribute('aria-valuenow')).toBe('50');
+
+    act(() => report({ ...progress, total: 0, percent: 0 }));
+    expect(container.textContent).toContain('Downloading Linux: 13.0 MB');
+
+    act(() => report(null));
+    expect(bar()).toBeNull();
+    expect(container.textContent).toContain('Linux is starting');
+  });
+
   it('draws exactly what the guest sends, including output from before it was opened', async () => {
     await emit(0, 'earlier\r\n');
     render();

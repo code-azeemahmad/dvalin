@@ -13,10 +13,10 @@ const SOURCE = 'https://distro.ibiblio.org/tinycorelinux/17.x/x86/release/';
 const DOWNLOAD_TIMEOUT_MS = 600_000;
 const TARGET_DIRECTORY = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public/assets/linux');
 
-export const GUEST_IMAGES = [
-  { file: 'TinyCore-17.1.iso', sha256: '877f65d7e4fd2629ff06ebdd24dc982b50141fe3f8c8b0e7f01e089cec365357' },
-  { file: 'Core-17.1.iso', sha256: '8fe45bbda0e9b52e5874dd6e9733aac5051e6311282c1e056c852fb1fd721b08' },
-];
+// The app checks its downloads against the same list
+const CHECKSUMS = new URL('../src/features/emulator/boot/guestImages.json', import.meta.url);
+
+export const GUEST_IMAGES = Object.entries(JSON.parse(await fs.readFile(CHECKSUMS, 'utf8'))).map(([file, sha256]) => ({ file, sha256 }));
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 

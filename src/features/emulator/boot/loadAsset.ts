@@ -1,3 +1,4 @@
+/** `total` is 0 when the server does not say how large the file is. */
 export type AssetProgressListener = (loaded: number, total: number) => void;
 
 function isNode(): boolean {
@@ -21,7 +22,7 @@ async function readStream(response: Response, onProgress: AssetProgressListener)
     if (done) break;
     chunks.push(value);
     loaded += value.length;
-    onProgress(loaded, Math.max(total, loaded));
+    onProgress(loaded, total > 0 ? Math.max(total, loaded) : 0);
   }
 
   const bytes = new Uint8Array(loaded);
@@ -40,7 +41,8 @@ export async function loadAsset(url: string, onProgress: AssetProgressListener =
     const { readFile } = await import('node:fs/promises');
     return new Uint8Array(await readFile(target));
   }
-  const response = await fetch(target);
+  // Ask the server whether the browser's own copy is current; a deploy may have replaced the file
+  const response = await fetch(target, { cache: 'no-cache' });
   if (!response.ok) throw new Error(`Could not download ${url} (HTTP ${response.status}).`);
   return readStream(response, onProgress);
 }

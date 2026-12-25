@@ -39,6 +39,7 @@ export interface DownloadProgress {
   fileIndex: number;
   fileCount: number;
   loaded: number;
+  /** 0 when unknown */
   total: number;
   percent: number;
 }
@@ -51,5 +52,5 @@ export interface ScreenDimensions {
 
 export type StateChangeListener = (status: EmulatorStatus) => void;
 export type LogListener = (log: EmulatorLogEntry) => void;
-export type ProgressListener = (progress: DownloadProgress) => void;
+export type ProgressListener = (progress: DownloadProgress | null) => void;
 export type ScreenSizeListener = (dims: ScreenDimensions) => void;
