@@ -1,12 +1,12 @@
 import { computeSha256 } from '@/services/persistence/SnapshotValidation';
 import type { LogLevel } from '../types';
-import checksums from './guestImages.json';
+import guestImages from './guestImages.json';
 import { loadAsset, type AssetProgressListener } from './loadAsset';
 
 type BootLog = (level: LogLevel, message: string) => void;
 
 const CACHE_NAME = 'webos-guest-images';
-const KNOWN_CHECKSUMS: Readonly<Record<string, string | undefined>> = checksums;
+const KNOWN_IMAGES: Readonly<Record<string, { sha256: string; bytes: number } | undefined>> = guestImages;
 
 const toMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 const matches = async (bytes: Uint8Array, checksum: string): Promise<boolean> =>
@@ -56,9 +56,10 @@ async function store(cache: Cache, key: string, bytes: Uint8Array, onLog: BootLo
  * The checksum is part of the key, so a new image version is never mistaken for the old one.
  */
 export async function loadGuestImage(url: string, onProgress: AssetProgressListener, onLog: BootLog): Promise<Uint8Array> {
-  const checksum = KNOWN_CHECKSUMS[url.split('/').pop() ?? ''];
+  const known = KNOWN_IMAGES[url.split('/').pop() ?? ''];
   // Browsers offer SHA-256 and Cache Storage only on HTTPS and localhost.
-  if (!checksum || !globalThis.crypto?.subtle) return loadAsset(url, onProgress);
+  if (!known || !globalThis.crypto?.subtle) return loadAsset(url, onProgress);
+  const checksum = known.sha256;
 
   const key = `${new URL(url, globalThis.location?.href).href}?sha256=${checksum}`;
   const cache = await openCache(onLog);
@@ -68,7 +69,8 @@ export async function loadGuestImage(url: string, onProgress: AssetProgressListe
     return stored;
   }
 
-  const bytes = await loadAsset(url, onProgress);
+  // Hosts such as GitHub Pages compress the file and report the compressed size, so use the known one
+  const bytes = await loadAsset(url, (loaded) => onProgress(loaded, known.bytes));
   if (!(await matches(bytes, checksum))) {
     throw new Error(`The downloaded Linux image ${url} has the wrong checksum. Reload the page to try again.`);
   }

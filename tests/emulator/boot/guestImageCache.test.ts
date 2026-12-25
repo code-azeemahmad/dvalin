@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadGuestImage } from '@/features/emulator/boot/guestImageCache';
 import { computeSha256 } from '@/services/persistence/SnapshotValidation';
 
-const pins = vi.hoisted(() => ({}) as Record<string, string>);
+const pins = vi.hoisted(() => ({}) as Record<string, { sha256: string; bytes: number }>);
 vi.mock('@/features/emulator/boot/guestImages.json', () => ({ default: pins }));
 
 const URL_ = 'https://webos.test/assets/linux/Guest.iso';
@@ -32,7 +32,7 @@ beforeEach(async () => {
   fetchImage = vi.fn(async () => new Response(image, { headers: { 'content-length': '4' } }));
   vi.stubGlobal('fetch', fetchImage);
   vi.stubGlobal('caches', { open: async () => cache });
-  pins['Guest.iso'] = await computeSha256(image.slice().buffer);
+  pins['Guest.iso'] = { sha256: await computeSha256(image.slice().buffer), bytes: image.length };
   onLog.mockClear();
 });
 afterEach(() => {
@@ -48,15 +48,22 @@ describe('loadGuestImage', () => {
     expect(onProgress).not.toHaveBeenCalled();
   });
 
+  it('reports the real size when the server sends the compressed size', async () => {
+    fetchImage.mockImplementation(async () => new Response(image, { headers: { 'content-length': '3', 'content-encoding': 'gzip' } }));
+    const onProgress = vi.fn();
+    await load(onProgress);
+    expect(onProgress).toHaveBeenLastCalledWith(4, 4);
+  });
+
   it('downloads a new version and removes the old copy, but keeps other images', async () => {
     await load();
     cache.entries.set('https://webos.test/assets/linux/Other.iso?sha256=x', other);
     fetchImage.mockImplementation(async () => new Response(other));
-    pins['Guest.iso'] = await computeSha256(other.slice().buffer);
+    pins['Guest.iso'] = { sha256: await computeSha256(other.slice().buffer), bytes: other.length };
 
     expect(await load()).toEqual(other);
     expect(cache.entries.size).toBe(2);
-    expect([...cache.entries.keys()].some((key) => key.includes(pins['Guest.iso']))).toBe(true);
+    expect([...cache.entries.keys()].some((key) => key.includes(pins['Guest.iso'].sha256))).toBe(true);
   });
 
   it('replaces a damaged stored copy', async () => {
