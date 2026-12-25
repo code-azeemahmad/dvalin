@@ -21,6 +21,8 @@ export interface WindowState {
   minSize: WindowSize;
   zIndex: number;
   isFocused: boolean;
+  /** What the app was asked to show. A new object is made for every request. */
+  document?: { id: string };
   prevPosition?: WindowPosition;
   prevSize?: WindowSize;
 }
@@ -57,4 +59,7 @@ export interface HostSettings {
   displayScale: number;
   theme: 'dark' | 'midnight';
   autoCaptureMouse: boolean;
+  /** 0 to 100 */
+  volume: number;
+  isMuted: boolean;
 }

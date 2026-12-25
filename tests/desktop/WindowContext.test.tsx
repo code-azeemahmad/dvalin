@@ -5,7 +5,7 @@ import { WindowProvider, useWindowManager } from '@/features/desktop/WindowConte
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 describe('WindowContext State Manager', () => {
-  it('initializes with pre-seeded linux-desktop singleton window', () => {
+  it('starts with the linux-desktop window closed', () => {
     let result: any;
     function Consumer() {
       result = useWindowManager();
@@ -26,7 +26,8 @@ describe('WindowContext State Manager', () => {
     expect(result.windows.length).toBeGreaterThanOrEqual(1);
     const linuxWin = result.windows.find((w: any) => w.appId === 'linux-desktop');
     expect(linuxWin).toBeDefined();
-    expect(linuxWin.isOpen).toBe(true);
+    expect(linuxWin.isOpen).toBe(false);
+    expect(result.activeWindowId).toBeNull();
   });
 
   it('opens a new window and manages focus and z-index', () => {

@@ -12,7 +12,6 @@ export function useEmulator() {
   const [status, setStatus] = useState<EmulatorStatus>(manager.getStatus());
   const [logs, setLogs] = useState<EmulatorLogEntry[]>(manager.getLogs());
   const [progress, setProgress] = useState<DownloadProgress | null>(null);
-  const [serialOutput, setSerialOutput] = useState<string>(manager.getSerialOutput());
   const [screenDimensions, setScreenDimensions] = useState<ScreenDimensions>(
     manager.getScreenDimensions()
   );
@@ -32,10 +31,6 @@ export function useEmulator() {
       setProgress(newProgress);
     });
 
-    const unsubSerial = manager.onSerial(() => {
-      setSerialOutput(manager.getSerialOutput());
-    });
-
     const unsubScreen = manager.onScreenSize((dims) => {
       setScreenDimensions(dims);
     });
@@ -44,28 +39,18 @@ export function useEmulator() {
       unsubState();
       unsubLog();
       unsubProgress();
-      unsubSerial();
       unsubScreen();
     };
   }, [manager]);
 
-  const boot = useCallback(
-    (screenContainer?: HTMLElement | null) => manager.boot(screenContainer),
-    [manager]
-  );
+  const boot = useCallback(() => manager.boot(), [manager]);
   const bootWithSnapshotFastResume = useCallback(
-    (screenContainer?: HTMLElement | null) =>
-      manager.bootWithSnapshotFastResume(screenContainer),
+    () => manager.bootWithSnapshotFastResume(),
     [manager]
   );
   const stop = useCallback(() => manager.stop(), [manager]);
   const restart = useCallback(() => manager.restart(), [manager]);
   const destroy = useCallback(() => manager.destroy(), [manager]);
-  const sendSerialCommand = useCallback(
-    (cmd: string) => manager.sendSerialCommand(cmd),
-    [manager]
-  );
-  const sendText = useCallback((text: string) => manager.sendText(text), [manager]);
   const lockMouse = useCallback(() => manager.lockMouse(), [manager]);
   const goFullscreen = useCallback(() => manager.goFullscreen(), [manager]);
 
@@ -91,7 +76,6 @@ export function useEmulator() {
     status,
     logs,
     progress,
-    serialOutput,
     screenDimensions,
     error,
     isOperationLocked: manager.getIsOperationLocked(),
@@ -101,8 +85,6 @@ export function useEmulator() {
     stop,
     restart,
     destroy,
-    sendSerialCommand,
-    sendText,
     lockMouse,
     goFullscreen,
     captureAndSaveSnapshot,

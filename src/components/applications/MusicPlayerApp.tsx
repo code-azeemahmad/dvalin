@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useSettings } from '@/features/settings/useSettings';
 
 export type MusicGenre = 'chiptune' | 'synthwave' | 'ambient' | 'funk' | 'arcade' | 'jazz';
 
@@ -79,7 +80,11 @@ export const MUSIC_TRACKS: MusicTrack[] = [
 export const MusicPlayerApp: React.FC = () => {
   const [selectedTrack, setSelectedTrack] = useState<MusicTrack>(MUSIC_TRACKS[0]);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const { settings } = useSettings();
+  const loudness = settings.isMuted ? 0 : settings.volume / 100;
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const loudnessRef = useRef<number>(loudness);
+  const masterGainRef = useRef<GainNode | null>(null);
   const stepRef = useRef<number>(0);
   const intervalRef = useRef<number | null>(null);
 
@@ -90,7 +95,12 @@ export const MusicPlayerApp: React.FC = () => {
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (AudioCtx) {
-        audioCtxRef.current = new AudioCtx();
+        const ctx = new AudioCtx();
+        const masterGain = ctx.createGain();
+        masterGain.gain.value = loudnessRef.current;
+        masterGain.connect(ctx.destination);
+        audioCtxRef.current = ctx;
+        masterGainRef.current = masterGain;
       }
     }
     if (audioCtxRef.current && audioCtxRef.current.state === 'suspended') {
@@ -99,11 +109,18 @@ export const MusicPlayerApp: React.FC = () => {
     return audioCtxRef.current;
   }, []);
 
+  // Follow the Control Panel volume, also while a track is playing
+  useEffect(() => {
+    loudnessRef.current = loudness;
+    if (masterGainRef.current) masterGainRef.current.gain.value = loudness;
+  }, [loudness]);
+
   // Synthesize sound based on genre
   const playGenreNote = useCallback(
     (freq: number, bassFreq: number, genre: MusicGenre) => {
       const ctx = getAudioContext();
-      if (!ctx) return;
+      const output = masterGainRef.current;
+      if (!ctx || !output) return;
 
       const now = ctx.currentTime;
 
@@ -117,7 +134,7 @@ export const MusicPlayerApp: React.FC = () => {
           gain.gain.setValueAtTime(0.06, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
           osc.connect(gain);
-          gain.connect(ctx.destination);
+          gain.connect(output);
           osc.start(now);
           osc.stop(now + 0.18);
 
@@ -129,7 +146,7 @@ export const MusicPlayerApp: React.FC = () => {
           bassGain.gain.setValueAtTime(0.08, now);
           bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
           bass.connect(bassGain);
-          bassGain.connect(ctx.destination);
+          bassGain.connect(output);
           bass.start(now);
           bass.stop(now + 0.24);
           break;
@@ -153,7 +170,7 @@ export const MusicPlayerApp: React.FC = () => {
 
           osc.connect(filter);
           filter.connect(gain);
-          gain.connect(ctx.destination);
+          gain.connect(output);
           osc.start(now);
           osc.stop(now + 0.45);
 
@@ -165,7 +182,7 @@ export const MusicPlayerApp: React.FC = () => {
           subGain.gain.setValueAtTime(0.1, now);
           subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
           sub.connect(subGain);
-          subGain.connect(ctx.destination);
+          subGain.connect(output);
           sub.start(now);
           sub.stop(now + 0.5);
           break;
@@ -180,7 +197,7 @@ export const MusicPlayerApp: React.FC = () => {
           gain.gain.setValueAtTime(0.08, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
           osc.connect(gain);
-          gain.connect(ctx.destination);
+          gain.connect(output);
           osc.start(now);
           osc.stop(now + 0.6);
 
@@ -192,7 +209,7 @@ export const MusicPlayerApp: React.FC = () => {
           harmGain.gain.setValueAtTime(0.02, now);
           harmGain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
           harm.connect(harmGain);
-          harmGain.connect(ctx.destination);
+          harmGain.connect(output);
           harm.start(now);
           harm.stop(now + 0.4);
           break;
@@ -207,7 +224,7 @@ export const MusicPlayerApp: React.FC = () => {
           leadGain.gain.setValueAtTime(0.09, now);
           leadGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
           lead.connect(leadGain);
-          leadGain.connect(ctx.destination);
+          leadGain.connect(output);
           lead.start(now);
           lead.stop(now + 0.16);
 
@@ -219,7 +236,7 @@ export const MusicPlayerApp: React.FC = () => {
           bassGain.gain.setValueAtTime(0.07, now);
           bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
           bass.connect(bassGain);
-          bassGain.connect(ctx.destination);
+          bassGain.connect(output);
           bass.start(now);
           bass.stop(now + 0.2);
           break;
@@ -234,7 +251,7 @@ export const MusicPlayerApp: React.FC = () => {
           gain.gain.setValueAtTime(0.07, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
           osc.connect(gain);
-          gain.connect(ctx.destination);
+          gain.connect(output);
           osc.start(now);
           osc.stop(now + 0.12);
 
@@ -247,7 +264,7 @@ export const MusicPlayerApp: React.FC = () => {
           kickGain.gain.setValueAtTime(0.12, now);
           kickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
           kick.connect(kickGain);
-          kickGain.connect(ctx.destination);
+          kickGain.connect(output);
           kick.start(now);
           kick.stop(now + 0.1);
           break;
@@ -270,7 +287,7 @@ export const MusicPlayerApp: React.FC = () => {
 
           osc.connect(filter);
           filter.connect(gain);
-          gain.connect(ctx.destination);
+          gain.connect(output);
           osc.start(now);
           osc.stop(now + 0.35);
 
@@ -282,7 +299,7 @@ export const MusicPlayerApp: React.FC = () => {
           bassGain.gain.setValueAtTime(0.09, now);
           bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
           bass.connect(bassGain);
-          bassGain.connect(ctx.destination);
+          bassGain.connect(output);
           bass.start(now);
           bass.stop(now + 0.38);
           break;

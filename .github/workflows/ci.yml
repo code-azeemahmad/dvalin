@@ -46,14 +46,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20.x
+      - name: Setup Node.js 24.x (runs the harness's TypeScript imports)
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Download and verify guest images
+        run: npm run guest:fetch
+
+      - name: Check the serial shells, snapshot restore and guest reboot
+        run: node tests/boot/test-serial-shell.mjs core
 
       - name: Run Phase 7 OS Experiments Live VM Harness
         run: node tests/boot/test-phase7-experiments.mjs

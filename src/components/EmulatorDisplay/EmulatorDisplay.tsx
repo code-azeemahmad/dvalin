@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { EmulatorManager } from '@/features/emulator/EmulatorManager';
+import { attachScreen } from '@/features/emulator/screenHost';
 import { EmulatorStatus } from '@/features/emulator/types';
 import { MousePointer, Maximize2 } from 'lucide-react';
 
@@ -14,15 +15,35 @@ export const EmulatorDisplay: React.FC<EmulatorDisplayProps> = ({
   width = 640,
   height = 400,
 }) => {
+  const areaRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const [fitScale, setFitScale] = useState<number>(1);
   const [isFocused, setIsFocused] = useState<boolean>(false);
   const manager = EmulatorManager.getInstance();
 
+  // Borrow the VM's one screen element while this component is visible
   useEffect(() => {
-    if (containerRef.current) {
-      manager.setScreenContainer(containerRef.current);
-    }
-  }, [manager]);
+    if (!containerRef.current) return;
+    return attachScreen(containerRef.current);
+  }, []);
+
+  // Shrink the guest screen to fit the window; never enlarge it
+  useEffect(() => {
+    const area = areaRef.current;
+    if (!area) return;
+    const observer = new ResizeObserver(() => {
+      if (area.clientWidth === 0 || area.clientHeight === 0) return;
+      setFitScale(Math.min(1, area.clientWidth / width, area.clientHeight / height));
+    });
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, [width, height]);
+
+  // Keys reach the guest's screen only while it has focus
+  useEffect(() => {
+    manager.setKeyboardCapture(isFocused);
+    return () => manager.setKeyboardCapture(false);
+  }, [manager, isFocused]);
 
   // Handle escape to release cursor and blur
   useEffect(() => {
@@ -51,42 +72,30 @@ export const EmulatorDisplay: React.FC<EmulatorDisplayProps> = ({
   return (
     <div className="relative flex flex-col items-center justify-center w-full h-full bg-slate-950 p-4 select-none">
       {/* Display frame */}
+      <div ref={areaRef} className="flex-1 min-h-0 w-full flex items-center justify-center">
       <div
         className={`relative flex items-center justify-center bg-black rounded-lg shadow-2xl border transition-all duration-200 overflow-hidden ${
           isFocused ? 'border-sky-500 ring-2 ring-sky-500/30' : 'border-slate-800'
         }`}
-        style={{
-          minWidth: `${Math.min(width, 800)}px`,
-          minHeight: `${Math.min(height, 500)}px`,
-        }}
+        style={{ width: `${width * fitScale}px`, height: `${height * fitScale}px` }}
         onClick={handleContainerClick}
         tabIndex={0}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
       >
-        {/* v86 Screen target container — Must remain permanent in DOM */}
+        {/* The VM's screen element is placed here by attachScreen */}
         <div
-          id="v86-screen-container"
           ref={containerRef}
           tabIndex={0}
-          className="relative flex items-center justify-center overflow-hidden outline-hidden"
+          className="absolute left-0 top-0 outline-hidden"
           style={{
+            width: `${width}px`,
+            height: `${height}px`,
+            transform: `scale(${fitScale})`,
+            transformOrigin: 'top left',
             cursor: status === 'running' ? 'crosshair' : 'default',
           }}
-        >
-          {/* Text mode container (required by v86) */}
-          <div
-            style={{
-              whiteSpace: 'pre',
-              font: '14px monospace',
-              lineHeight: '14px',
-              color: '#f8fafc',
-              backgroundColor: '#000000',
-            }}
-          />
-          {/* VGA Canvas (required by v86) */}
-          <canvas style={{ display: 'none' }} />
-        </div>
+        />
 
         {/* Hover overlay hint */}
         {status === 'running' && !isFocused && (
@@ -97,6 +106,8 @@ export const EmulatorDisplay: React.FC<EmulatorDisplayProps> = ({
             </div>
           </div>
         )}
+      </div>
+
       </div>
 
       {/* Helper notes */}

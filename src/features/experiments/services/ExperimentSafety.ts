@@ -42,20 +42,11 @@ export class ExperimentSafety {
   }
 
   /**
-   * Wraps a command inside an isolated workspace context with unique markers, optional nonce, and exit code capture.
+   * Wraps a command so that it runs inside its experiment's isolated workspace.
    */
-  public static wrapCommandForExecution(
-    command: string,
-    experimentId: string,
-    stepId: string,
-    nonce?: string
-  ): string {
+  public static wrapCommandForExecution(command: string, experimentId: string): string {
     const workspace = ExperimentSafety.getIsolatedWorkspace(experimentId);
-    const suffix = nonce ? `_${nonce}` : '';
-    const startMarker = `___START_${stepId}${suffix}___`;
-    const endMarker = `___END_${stepId}${suffix}___`;
-
-    return `mkdir -p "${workspace}" && cd "${workspace}" && echo "${startMarker}" && (${command}) 2>&1; __CODE=$?; echo "${endMarker}:$__CODE"`;
+    return `mkdir -p "${workspace}" && cd "${workspace}" && (${command})`;
   }
 
   /**

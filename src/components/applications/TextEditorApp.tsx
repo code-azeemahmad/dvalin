@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Save, Plus, FileText, Check, Copy } from 'lucide-react';
 
 interface FileDoc {
@@ -87,11 +87,19 @@ If you're reading this, welcome to the machine!
   },
 ];
 
-export const TextEditorApp: React.FC = () => {
+interface TextEditorAppProps {
+  document?: { id: string };
+}
+
+export const TextEditorApp: React.FC<TextEditorAppProps> = ({ document }) => {
   const [docs, setDocs] = useState<FileDoc[]>(DEFAULT_DOCS);
   const [activeDocId, setActiveDocId] = useState<string>('readme');
   const [copied, setCopied] = useState<boolean>(false);
   const [saved, setSaved] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (document) setActiveDocId(document.id);
+  }, [document]);
 
   const activeDoc = docs.find((d) => d.id === activeDocId) || docs[0];
 

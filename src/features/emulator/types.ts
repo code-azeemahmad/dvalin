@@ -52,5 +52,4 @@ export interface ScreenDimensions {
 export type StateChangeListener = (status: EmulatorStatus) => void;
 export type LogListener = (log: EmulatorLogEntry) => void;
 export type ProgressListener = (progress: DownloadProgress) => void;
-export type SerialListener = (char: string) => void;
 export type ScreenSizeListener = (dims: ScreenDimensions) => void;

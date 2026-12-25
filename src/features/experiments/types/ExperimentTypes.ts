@@ -101,8 +101,6 @@ export interface GuestResourceMetrics {
 export interface HostResourceMetrics {
   jsHeapUsedMb: number;
   screenResolution: string;
-  displayScale: number;
-  activeWindowsCount: number;
   source: 'host-browser';
   timestamp: number;
 }

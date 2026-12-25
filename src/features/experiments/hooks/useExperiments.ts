@@ -96,7 +96,12 @@ export function useExperiments() {
 
   const resetCurrentExperiment = useCallback(async () => {
     if (!selectedExperiment) return;
-    await runner.executeCleanup(selectedExperiment);
+    try {
+      await runner.executeCleanup(selectedExperiment);
+    } catch (err: unknown) {
+      // Progress is still reset; the workspace is in /tmp and disappears when Linux restarts.
+      console.warn('Experiment cleanup did not run in the guest:', err);
+    }
     progressService.resetExperiment(selectedExperiment.id);
     setActiveStepIndex(0);
     setStepResult(null);

@@ -13,6 +13,7 @@ import {
   Terminal,
   CloudSun,
 } from 'lucide-react';
+import { detectProxy, getSandbox, PROXY_URL, ProxyAvailability, readNavigation } from '@/features/browser/browserFrame';
 
 interface QuickTile {
   name: string;
@@ -72,14 +73,26 @@ export const BrowserApp: React.FC = () => {
   const [history, setHistory] = useState<string[]>(['dvalin://welcome']);
   const [historyIndex, setHistoryIndex] = useState<number>(0);
   const [reloadKey, setReloadKey] = useState<number>(0);
-  const [useProxy, setUseProxy] = useState<boolean>(true);
+  const [prefersProxy, setPrefersProxy] = useState<boolean>(true);
+  const [proxy, setProxy] = useState<ProxyAvailability>('checking');
+  const useProxy = prefersProxy && proxy === 'available';
   const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    void detectProxy().then((availability) => {
+      if (isMounted) setProxy(availability);
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Listen for navigation messages from the proxied iframe
   useEffect(() => {
     const handleMsg = (e: MessageEvent) => {
-      if (e.data && e.data.type === 'WEBOS_NAVIGATE' && typeof e.data.url === 'string') {
-        const newUrl = e.data.url;
+      const newUrl = readNavigation(e, iframeRef.current?.contentWindow);
+      if (newUrl) {
         setHistory((prev) => [...prev.slice(0, historyIndex + 1), newUrl]);
         setHistoryIndex((prev) => prev + 1);
         setCurrentUrl(newUrl);
@@ -145,7 +158,7 @@ export const BrowserApp: React.FC = () => {
   };
 
   const isInternal = currentUrl.startsWith('dvalin://') || currentUrl === 'about:blank';
-  const iframeSrc = useProxy ? `/api/proxy?url=${encodeURIComponent(currentUrl)}` : currentUrl;
+  const iframeSrc = useProxy ? `${PROXY_URL}?url=${encodeURIComponent(currentUrl)}` : currentUrl;
 
   return (
     <div className="flex flex-col h-full w-full bg-slate-900 text-slate-100 font-sans select-none overflow-hidden">
@@ -207,8 +220,15 @@ export const BrowserApp: React.FC = () => {
           {/* Toggle Proxy Bypass */}
           <button
             type="button"
-            onClick={() => setUseProxy(!useProxy)}
-            title={useProxy ? "Proxy active: frame blocks bypassed (Click to toggle direct)" : "Direct mode (Click to enable proxy)"}
+            onClick={() => setPrefersProxy(!prefersProxy)}
+            disabled={proxy !== 'available'}
+            title={
+              proxy !== 'available'
+                ? 'This server has no proxy: sites open directly'
+                : useProxy
+                  ? 'Proxy on (click to open sites directly)'
+                  : 'Direct mode (click to use the proxy)'
+            }
             className={`px-2 py-0.5 rounded text-[10px] font-mono flex items-center space-x-1 cursor-pointer transition-colors ${
               useProxy
                 ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
@@ -216,7 +236,7 @@ export const BrowserApp: React.FC = () => {
             }`}
           >
             <ShieldCheck className="w-3 h-3" />
-            <span className="hidden sm:inline">Proxy</span>
+            <span className="hidden sm:inline">{useProxy ? 'Proxy' : 'Direct'}</span>
           </button>
 
           {!isInternal && (
@@ -311,7 +331,7 @@ export const BrowserApp: React.FC = () => {
                   WebOS Navigator
                 </h1>
                 <p className="text-xs text-slate-400 mt-1">
-                  Surf websites and search the live internet directly inside WebOS without connection errors.
+                  Surf websites and search the live internet from inside WebOS.
                 </p>
               </div>
 
@@ -372,25 +392,27 @@ export const BrowserApp: React.FC = () => {
               <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 text-xs text-slate-400 space-y-2">
                 <div className="flex items-center space-x-2 text-slate-300 font-semibold">
                   <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                  <span>CORS & Frame-Blocking Bypass Enabled</span>
+                  <span>{useProxy ? 'Sites open through the local proxy' : 'Sites open directly'}</span>
                 </div>
                 <p className="text-[11px] leading-relaxed">
-                  WebOS routes external websites through a built-in proxy bridge that strips <code className="text-sky-400">X-Frame-Options</code> and <code className="text-sky-400">Content-Security-Policy: frame-ancestors</code>. This ensures search engines and modern web pages load directly within the window without "refused to connect" errors.
+                  {useProxy
+                    ? 'The proxy lets sites that refuse to be framed open here. For your safety those pages run without cookies or storage, so signing in does not work.'
+                    : 'Many sites refuse to be shown inside another page. If one stays blank, use the button at the top right to open it in a new tab.'}
                 </p>
               </div>
             </div>
           </div>
         ) : (
           <div className="w-full h-full relative">
-            <iframe
+            {proxy !== 'checking' && <iframe
               key={`${currentUrl}-${reloadKey}-${useProxy}`}
               ref={iframeRef}
               src={iframeSrc}
               title="Web Browser Viewport"
               className="w-full h-full border-0 bg-white"
-              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"
-              allow="fullscreen; clipboard-read; clipboard-write"
-            />
+              sandbox={getSandbox(currentUrl, useProxy, window.location.origin)}
+              allow="fullscreen"
+            />}
           </div>
         )}
       </div>
@@ -399,7 +421,7 @@ export const BrowserApp: React.FC = () => {
       <div className="h-6 px-3 bg-slate-950 border-t border-slate-800 flex items-center justify-between text-[10px] font-mono text-slate-500 shrink-0">
         <span className="truncate max-w-xs">{currentUrl}</span>
         <span className="flex items-center space-x-2">
-          {useProxy && <span className="text-emerald-400">Proxy Shield Active</span>}
+          <span>{useProxy ? 'Proxy' : 'Direct'}</span>
           <span>Sandboxed HTML5 Navigator</span>
         </span>
       </div>

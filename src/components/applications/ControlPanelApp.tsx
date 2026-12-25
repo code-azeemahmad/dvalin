@@ -20,7 +20,8 @@ import {
 } from 'lucide-react';
 
 export const ControlPanelApp: React.FC = () => {
-  const { settings, setWallpaper, setDisplayScale } = useSettings();
+  const { settings, setWallpaper, setDisplayScale, setVolume, setIsMuted } = useSettings();
+  const { volume, isMuted } = settings;
   const {
     status,
     captureAndSaveSnapshot,
@@ -30,8 +31,6 @@ export const ControlPanelApp: React.FC = () => {
   } = useEmulator();
 
   const [activeTab, setActiveTab] = useState<'display' | 'sound' | 'specs' | 'snapshots' | 'power'>('display');
-  const [volume, setVolume] = useState<number>(80);
-  const [isMuted, setIsMuted] = useState<boolean>(false);
   const [snapshots, setSnapshots] = useState<SnapshotMetadata[]>([]);
   const [storageUsage, setStorageUsage] = useState<StorageUsage | null>(null);
   const [snapshotName, setSnapshotName] = useState<string>('');
@@ -294,7 +293,7 @@ export const ControlPanelApp: React.FC = () => {
           <div className="space-y-6 max-w-xl">
             <div>
               <h2 className="text-sm font-bold text-slate-100 mb-1">Master Audio Volume</h2>
-              <p className="text-slate-400 text-xs mb-4">Adjust system and emulation sound levels.</p>
+              <p className="text-slate-400 text-xs mb-4">Sets how loud the Music Player is.</p>
               <div className="flex items-center space-x-4">
                 <button
                   type="button"

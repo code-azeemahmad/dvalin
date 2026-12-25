@@ -29,8 +29,8 @@ async function runPhase7ExperimentsVerification() {
   const corePath = path.resolve(rootDir, 'public/assets/linux/Core-17.1.iso');
 
   if (!fs.existsSync(corePath)) {
-    console.log(`Core-17.1.iso not found at ${corePath}. Skipping live VM verification in environment without pre-downloaded ISO.`);
-    return { passed: true, skipped: true };
+    console.error(`Core-17.1.iso not found at ${corePath}. Run "npm run guest:fetch" first.`);
+    return { passed: false };
   }
 
   const v86Module = await import('v86');
