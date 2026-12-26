@@ -117,7 +117,7 @@ describe('visible text names no technology', () => {
     }
   });
 
-  it('documents, messages, app names and the page title', () => {
+  it('documents, messages, app names and the page before the desktop starts', () => {
     const apps = Object.values(APP_REGISTRY).filter(({ isHidden }) => !isHidden);
     const texts = [
       ...DEFAULT_DOCUMENTS.flatMap(({ title, content }) => [title, content]),
@@ -132,7 +132,8 @@ describe('visible text names no technology', () => {
       getReply('how does the terminal work'),
       getReply('something else'),
       ...apps.flatMap(({ title, description }) => [title, description]),
-      /<title>.*<\/title>/.exec(readFileSync('index.html', 'utf8'))?.[0] ?? 'no title: linux',
+      // The title and description may name it: people search for it
+      new DOMParser().parseFromString(readFileSync('index.html', 'utf8'), 'text/html').body.textContent || 'no text: linux',
     ];
     for (const text of texts) expect(text).not.toMatch(TECHNOLOGY);
   });

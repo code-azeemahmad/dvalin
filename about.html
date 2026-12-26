@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="./favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./site.webmanifest" />
+    <meta name="theme-color" content="#040c1c" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Title, description and link previews: seo/site.ts -->
+    <link rel="stylesheet" href="/src/styles/index.css" />
+  </head>
+  <!-- TODO(seo-copy): the text of this page needs the owner's review -->
+  <body>
+    <div class="mx-auto max-w-3xl px-6 py-10 leading-relaxed text-tide-ice">
+      <header>
+        <a href="./" class="inline-flex items-center gap-3 font-mono text-sm font-bold text-white hover:underline">
+          <img src="./logo-192.webp" alt="" width="36" height="36" />
+          Dvalin OS
+        </a>
+      </header>
+
+      <main>
+        <h1 class="mt-10 font-mono text-3xl font-bold text-white">About Dvalin OS</h1>
+        <p class="mt-4">Dvalin OS is a retro desktop that opens in a browser tab, with a real Linux system running behind its terminal. There is nothing to install and no account to make: the sign-in screen is open, so just press Enter.</p>
+        <p class="mt-6"><a href="./" class="inline-block rounded-lg border-2 border-black bg-accent px-5 py-2.5 font-mono text-sm font-bold text-ink">Start Dvalin OS</a></p>
+        <img src="./assets/images/share-card.jpg" alt="The Dvalin OS desktop, with its icons, dock and an open window" width="1200" height="630" class="mt-10 h-auto w-full rounded-lg border border-tide-line" />
+
+        <h2 class="mt-12 font-mono text-lg font-bold text-white">How Linux runs in a browser tab</h2>
+        <p class="mt-3">Dvalin OS uses <a href="https://github.com/copy/v86" class="underline hover:text-white">v86</a>, an emulator that recreates a 32-bit x86 PC with WebAssembly. That PC starts <a href="http://tinycorelinux.net/" class="underline hover:text-white">Tiny Core Linux</a> 17.1, a very small Linux distribution, with 128 MB of memory.</p>
+        <p class="mt-3">The Terminal is connected to that system. Every command you type is run by its own shell, not by a script that imitates one, so <code>uname -a</code>, <code>ps</code> and <code>ls</code> answer with what is really there.</p>
+        <p class="mt-3">The first visit downloads about 26 MB for Linux. Your browser keeps the download, so later visits normally start without it.</p>
+
+        <h2 class="mt-12 font-mono text-lg font-bold text-white">Apps on the desktop</h2>
+        <dl class="mt-4 grid gap-3 sm:grid-cols-2">
+          <div class="rounded-lg border border-tide-line bg-tide-deep p-4">
+            <dt class="font-mono text-sm font-bold text-white">Terminal</dt>
+            <dd class="mt-1 text-sm">A command line connected to the Linux system. Programs such as <code>top</code> and <code>vi</code> run in it.</dd>
+          </div>
+          <div class="rounded-lg border border-tide-line bg-tide-deep p-4">
+            <dt class="font-mono text-sm font-bold text-white">Text Editor</dt>
+            <dd class="mt-1 text-sm">Write and keep notes, lists and longer texts.</dd>
+          </div>
+          <div class="rounded-lg border border-tide-line bg-tide-deep p-4">
+            <dt class="font-mono text-sm font-bold text-white">File Explorer</dt>
+            <dd class="mt-1 text-sm">Your documents, pictures and music in one place.</dd>
+          </div>
+          <div class="rounded-lg border border-tide-line bg-tide-deep p-4">
+            <dt class="font-mono text-sm font-bold text-white">Browser</dt>
+            <dd class="mt-1 text-sm">Visit websites, also as they looked in earlier years.</dd>
+          </div>
+          <div class="rounded-lg border border-tide-line bg-tide-deep p-4">
+            <dt class="font-mono text-sm font-bold text-white">Dvalin's Mine</dt>
+            <dd class="mt-1 text-sm">Dig for gems, and climb out before your lantern dies.</dd>
+          </div>
+          <div class="rounded-lg border border-tide-line bg-tide-deep p-4">
+            <dt class="font-mono text-sm font-bold text-white">Music Player</dt>
+            <dd class="mt-1 text-sm">Six discs of pixel music.</dd>
+          </div>
+          <div class="rounded-lg border border-tide-line bg-tide-deep p-4">
+            <dt class="font-mono text-sm font-bold text-white">Messages</dt>
+            <dd class="mt-1 text-sm">Write with friends, and with Durin, your guide to Dvalin OS.</dd>
+          </div>
+          <div class="rounded-lg border border-tide-line bg-tide-deep p-4">
+            <dt class="font-mono text-sm font-bold text-white">Community</dt>
+            <dd class="mt-1 text-sm">A guestbook for visitors, and a message from the creator.</dd>
+          </div>
+          <div class="rounded-lg border border-tide-line bg-tide-deep p-4">
+            <dt class="font-mono text-sm font-bold text-white">Claude</dt>
+            <dd class="mt-1 text-sm">A small crab that builds any word you type.</dd>
+          </div>
+          <div class="rounded-lg border border-tide-line bg-tide-deep p-4">
+            <dt class="font-mono text-sm font-bold text-white">Calculator</dt>
+            <dd class="mt-1 text-sm">Sums, with a list of earlier results.</dd>
+          </div>
+          <div class="rounded-lg border border-tide-line bg-tide-deep p-4">
+            <dt class="font-mono text-sm font-bold text-white">Control Panel</dt>
+            <dd class="mt-1 text-sm">Themes, wallpapers, sound and saved sessions.</dd>
+          </div>
+          <div class="rounded-lg border border-tide-line bg-tide-deep p-4">
+            <dt class="font-mono text-sm font-bold text-white">Trash</dt>
+            <dd class="mt-1 text-sm">Deleted documents, until you empty it.</dd>
+          </div>
+        </dl>
+
+        <h2 class="mt-12 font-mono text-lg font-bold text-white">What stays on your device</h2>
+        <ul class="mt-3 list-disc space-y-2 pl-5">
+          <li>The Linux system runs inside your browser, not on a server.</li>
+          <li>Documents, settings and saved sessions are kept in your browser. Clearing its storage deletes them.</li>
+          <li>Comments you post in Community are sent to the site and shown to every visitor.</li>
+          <li>Searches in the Browser app go to Mwmbl, Wikipedia and Hacker News, and saved copies of pages come from the Internet Archive.</li>
+        </ul>
+
+        <h2 class="mt-12 font-mono text-lg font-bold text-white">Who made it</h2>
+        <p class="mt-3">Dvalin OS is created and designed by Azeem Ahmad.</p>
+        <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <li><a href="https://azeemahmad.me/" rel="me noopener" class="underline hover:text-white">Website</a></li>
+          <li><a href="https://github.com/code-azeemahmad" rel="me noopener" class="underline hover:text-white">GitHub</a></li>
+          <li><a href="https://www.linkedin.com/in/azeem-ahmad327" rel="me noopener" class="underline hover:text-white">LinkedIn</a></li>
+          <li><a href="https://www.youtube.com/@AzeemAhmad-v7o" rel="me noopener" class="underline hover:text-white">YouTube</a></li>
+          <li><a href="https://www.instagram.com/azeemahmad.me/" rel="me noopener" class="underline hover:text-white">Instagram</a></li>
+          <li><a href="https://x.com/azeemnadeemy" rel="me noopener" class="underline hover:text-white">Twitter</a></li>
+        </ul>
+      </main>
+    </div>
+  </body>
+</html>

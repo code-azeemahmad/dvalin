@@ -2,8 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
+/* The colours until the desktop sets its theme: Dragon Tide, from themes.ts */
 :root {
   color-scheme: dark;
+  --abyss: 4 16 25;
+  --deep: 7 28 41;
+  --bar: 11 51 73;
+  --line: 29 85 112;
+  --glow: 67 179 207;
+  --mist: 147 189 202;
+  --ice: 211 241 247;
+  --porcelain: 232 238 228;
+  --ink: 21 32 43;
+  --accent: 255 215 94;
 }
 
 body {

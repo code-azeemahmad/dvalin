@@ -10,10 +10,19 @@
     <link rel="manifest" href="./site.webmanifest" />
     <meta name="theme-color" content="#040c1c" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Dvalin OS by Azeem Ahmad</title>
+    <!-- Title, description and link previews: seo/site.ts -->
   </head>
   <body class="h-full overflow-hidden select-none">
-    <div id="root" class="h-full w-full"></div>
+    <div id="root" class="h-full w-full">
+      <!-- Shown until the desktop starts, and read by search engines. TODO(seo-copy) -->
+      <main class="fixed inset-0 flex flex-col items-center justify-center bg-tide-abyss px-6 text-center font-mono text-white">
+        <img src="./logo-192.webp" alt="" width="56" height="56" class="mb-6" />
+        <h1 class="text-xl font-bold">Dvalin OS</h1>
+        <p class="mt-3 max-w-md text-sm text-tide-ice">A retro desktop in your browser, with a terminal, a text editor, music and a digging game. Made by Azeem Ahmad.</p>
+        <p class="mt-6 text-xs"><a href="./about" class="text-tide-ice underline">About Dvalin OS</a></p>
+        <noscript><p class="mt-6 text-sm text-accent">Your browser has scripts turned off. Turn them on to start the desktop.</p></noscript>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

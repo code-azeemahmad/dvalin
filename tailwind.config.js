@@ -4,6 +4,7 @@ const fromTheme = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 export default {
   content: [
     "./index.html",
+    "./about.html",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
