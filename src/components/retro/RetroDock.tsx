@@ -156,6 +156,7 @@ const RUNNING_ICONS: Record<string, PixelIconName> = {
   'control-panel': 'sliders',
   about: 'info',
   claude: 'crab',
+  community: 'guestbook',
 };
 
 /** Durin's welcome messages, until Messages has been opened. */
