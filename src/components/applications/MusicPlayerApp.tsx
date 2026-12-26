@@ -34,7 +34,7 @@ const TrackList: React.FC<{ current: MusicTrack; isPlaying: boolean; onSelect: (
               <Disc color={track.color} isSpinning={isCurrent && isPlaying} className="h-9 w-9" />
               <span className="min-w-0">
                 <span className={`block font-mono text-xs font-bold ${isCurrent ? 'text-tide-glow' : 'text-white'}`}>{track.name}</span>
-                <span className="block truncate text-[11px] text-tide-mist">{track.subtitle}</span>
+                <span className="block text-[11px] leading-snug text-tide-mist">{track.subtitle}</span>
               </span>
             </button>
           </li>

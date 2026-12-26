@@ -75,7 +75,7 @@ export const UserSignInScreen: React.FC<UserSignInScreenProps> = ({ onSignIn }) 
         </div>
 
         {/* Username */}
-        <h2 className="text-xl font-bold text-white tracking-wide drop-shadow-md mb-4 font-sans">
+        <h2 className="text-xl font-bold text-white tracking-wide drop-shadow-md mb-4">
           Durin
         </h2>
 

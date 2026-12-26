@@ -40,7 +40,7 @@ export const ExperimentsApp: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col md:flex-row w-full h-full bg-slate-950 text-slate-200 select-none overflow-hidden font-sans">
+    <div className="flex-1 flex flex-col md:flex-row w-full h-full bg-slate-950 text-slate-200 select-none overflow-hidden">
       {/* Navigation Sidebar */}
       <div className="w-full md:w-48 bg-slate-900 border-b md:border-b-0 md:border-r border-slate-800 p-3 space-y-1 shrink-0">
         <div className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">

@@ -135,7 +135,7 @@ export const TextEditorApp: React.FC<TextEditorAppProps> = ({ document: requeste
   const words = doc.content.trim() ? doc.content.trim().split(/\s+/).length : 0;
 
   return (
-    <div onKeyDown={handleKeyDown} className="relative flex h-full w-full select-none flex-col overflow-hidden bg-tide-deep font-sans text-tide-ice">
+    <div onKeyDown={handleKeyDown} className="relative flex h-full w-full select-none flex-col overflow-hidden bg-tide-deep text-tide-ice">
       <EditorToolbar
         title={doc.title}
         preferences={preferences}
