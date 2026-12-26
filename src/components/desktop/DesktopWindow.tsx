@@ -1,8 +1,11 @@
-import React, { useLayoutEffect, useRef } from 'react';
-import { WindowState } from '@/features/desktop/types';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
+import { WindowPosition, WindowSize, WindowState } from '@/features/desktop/types';
 import { useWindowManager } from '@/features/desktop/WindowContext';
+import { clampPosition, getDesktopArea } from '@/features/desktop/desktopArea';
 import { getLaunchPoint } from '@/features/desktop/launchPoint';
 import { getDisplayScale } from '@/features/settings/useSettings';
+import { followPointer } from './followPointer';
 import { changeSizeFrom, fadeAway, getDockPoint, growFrom, shrinkInto } from './windowMotion';
 import {
   Minus,
@@ -24,11 +27,12 @@ import {
   Music,
   Asterisk,
   BookHeart,
+  Pickaxe,
   type LucideIcon,
 } from 'lucide-react';
 
 const ICONS: Record<string, LucideIcon> = {
-  Monitor, Terminal, Settings, Info, FileText, Folder, Calculator, Sliders, MessageSquare, Globe, Trash2, Music, Asterisk, BookHeart,
+  Monitor, Terminal, Settings, Info, FileText, Folder, Calculator, Sliders, MessageSquare, Globe, Trash2, Music, Asterisk, BookHeart, Pickaxe,
 };
 
 const CONTROL =
@@ -53,87 +57,68 @@ export const DesktopWindow: React.FC<DesktopWindowProps> = ({
     resizeWindow,
   } = useWindowManager();
 
-  const isDraggingRef = useRef(false);
-  const dragStartPos = useRef({ x: 0, y: 0 });
-  const windowStartPos = useRef({ x: 0, y: 0 });
+  const frameRef = useRef<HTMLDivElement>(null);
+  const stopFollowingRef = useRef<() => void>(() => undefined);
+  useEffect(() => () => stopFollowingRef.current(), []);
 
-  const isResizingRef = useRef(false);
-  const resizeStartPos = useRef({ x: 0, y: 0 });
-  const windowStartSize = useRef({ width: 0, height: 0 });
-
-  // Handle Dragging
+  // While the pointer is down only the frame changes. The apps hear of it when it is let go,
+  // so the desktop is not rendered again for every step of the mouse.
   const handleTitleBarMouseDown = (e: React.MouseEvent) => {
     // Keep keyboard focus in the window's content, e.g. the terminal, when its title bar is used
     e.preventDefault();
-    if (windowState.isMaximized) return;
+    const frame = frameRef.current;
+    if (windowState.isMaximized || !frame) return;
     if ((e.target as HTMLElement).closest('button')) return;
 
     focusWindow(windowState.id);
-    isDraggingRef.current = true;
-    dragStartPos.current = { x: e.clientX, y: e.clientY };
-    windowStartPos.current = { ...windowState.position };
-
     // The pointer moves in screen pixels, the window in scaled units
     const scale = getDisplayScale();
-    const handleMouseMove = (moveEvent: MouseEvent) => {
-      if (!isDraggingRef.current) return;
-      const dx = (moveEvent.clientX - dragStartPos.current.x) / scale;
-      const dy = (moveEvent.clientY - dragStartPos.current.y) / scale;
-      moveWindow(
-        windowState.id,
-        windowStartPos.current.x + dx,
-        windowStartPos.current.y + dy
-      );
-    };
-
-    const handleMouseUp = () => {
-      isDraggingRef.current = false;
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-    };
-
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp);
+    const { x, y } = windowState.position;
+    const area = getDesktopArea(scale);
+    const getPlace = (dx: number, dy: number): WindowPosition => clampPosition({ x: x + dx / scale, y: y + dy / scale }, area);
+    stopFollowingRef.current();
+    stopFollowingRef.current = followPointer(
+      e,
+      (dx, dy) => {
+        const place = getPlace(dx, dy);
+        frame.style.willChange = 'transform';
+        frame.style.transform = `translate(${place.x - x}px, ${place.y - y}px)`;
+      },
+      (dx, dy) => {
+        const place = getPlace(dx, dy);
+        // Both in one picture, or the window would jump
+        if (dx !== 0 || dy !== 0) flushSync(() => moveWindow(windowState.id, place.x, place.y));
+        frame.style.transform = '';
+        frame.style.willChange = '';
+      }
+    );
   };
 
-  // Handle Resizing
   const handleResizeMouseDown = (e: React.MouseEvent) => {
-    if (windowState.isMaximized) return;
+    const frame = frameRef.current;
+    if (windowState.isMaximized || !frame) return;
     e.stopPropagation();
     e.preventDefault();
 
     focusWindow(windowState.id);
-    isResizingRef.current = true;
-    resizeStartPos.current = { x: e.clientX, y: e.clientY };
-    windowStartSize.current = { ...windowState.size };
-
-    // The pointer moves in screen pixels, the window in scaled units
     const scale = getDisplayScale();
-    const handleMouseMove = (moveEvent: MouseEvent) => {
-      if (!isResizingRef.current) return;
-      const dw = (moveEvent.clientX - resizeStartPos.current.x) / scale;
-      const dh = (moveEvent.clientY - resizeStartPos.current.y) / scale;
-      resizeWindow(
-        windowState.id,
-        windowStartSize.current.width + dw,
-        windowStartSize.current.height + dh
-      );
+    const { size: startSize, minSize } = windowState;
+    const setSize = (dx: number, dy: number): WindowSize => {
+      const next = { width: Math.max(minSize.width, startSize.width + dx / scale), height: Math.max(minSize.height, startSize.height + dy / scale) };
+      frame.style.width = `${next.width}px`;
+      frame.style.height = `${next.height}px`;
+      return next;
     };
-
-    const handleMouseUp = () => {
-      isResizingRef.current = false;
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-    };
-
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp);
+    stopFollowingRef.current();
+    stopFollowingRef.current = followPointer(e, setSize, (dx, dy) => {
+      const { width, height } = setSize(dx, dy);
+      if (dx !== 0 || dy !== 0) resizeWindow(windowState.id, width, height);
+    });
   };
 
   // A closed or minimized window stays in the page, hidden, so its app keeps running
   const isVisible = windowState.isOpen && !windowState.isMinimized;
   const { id, appId, isMaximized, isFocused, position, size } = windowState;
-  const frameRef = useRef<HTMLDivElement>(null);
   const lastRectRef = useRef<DOMRect | null>(null);
   const wasHiddenRef = useRef<boolean>(false);
 

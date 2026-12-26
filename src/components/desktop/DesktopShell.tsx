@@ -24,9 +24,51 @@ import { AboutApp } from '@/components/applications/AboutApp';
 import { MusicPlayerApp } from '@/components/applications/MusicPlayerApp';
 import { ClaudeApp } from '@/components/applications/ClaudeApp';
 import { CommunityApp } from '@/components/applications/CommunityApp';
+import { MineApp } from '@/components/applications/MineApp';
 import { ExperimentsApp } from '@/features/experiments/components/ExperimentsApp';
 import { LinuxDesktopApp } from '@/components/applications/LinuxDesktopApp';
 import { resolveAssetPath } from '@/utils/assetPath';
+
+/** Kept as it is while other windows open, move or close. */
+const AppContent = React.memo<Pick<WindowState, 'appId' | 'document' | 'isMinimized' | 'isFocused'>>(({ appId, document, isMinimized, isFocused }) => {
+  switch (appId) {
+    case 'terminal':
+      return <TerminalApp />;
+    case 'text-editor':
+      return <TextEditorApp document={document} />;
+    case 'file-explorer':
+      return <FileExplorerApp />;
+    case 'calculator':
+      return <CalculatorApp />;
+    case 'control-panel':
+    case 'settings':
+      return <ControlPanelApp />;
+    case 'messages':
+      return <MessagesApp isShown={!isMinimized} />;
+    case 'browser':
+      return <BrowserApp />;
+    case 'trash':
+      return <TrashApp />;
+    case 'about':
+      return <AboutApp />;
+    case 'music':
+    case 'music-player':
+      return <MusicPlayerApp document={document} />;
+    case 'claude':
+      return <ClaudeApp />;
+    case 'community':
+      return <CommunityApp />;
+    case 'mine':
+      return <MineApp isActive={isFocused && !isMinimized} />;
+    case 'os-lab':
+      return <ExperimentsApp />;
+    case 'linux-desktop':
+      return <LinuxDesktopApp />;
+    default:
+      return null;
+  }
+});
+AppContent.displayName = 'AppContent';
 
 const DesktopContent: React.FC = () => {
   const { windows } = useWindowManager();
@@ -52,43 +94,6 @@ const DesktopContent: React.FC = () => {
     hasStartedRef.current = true;
     void bootWithSnapshotFastResume();
   }, [bootWithSnapshotFastResume]);
-
-  const renderAppContent = ({ appId, document, isMinimized }: WindowState) => {
-    switch (appId) {
-      case 'terminal':
-        return <TerminalApp />;
-      case 'text-editor':
-        return <TextEditorApp document={document} />;
-      case 'file-explorer':
-        return <FileExplorerApp />;
-      case 'calculator':
-        return <CalculatorApp />;
-      case 'control-panel':
-      case 'settings':
-        return <ControlPanelApp />;
-      case 'messages':
-        return <MessagesApp isShown={!isMinimized} />;
-      case 'browser':
-        return <BrowserApp />;
-      case 'trash':
-        return <TrashApp />;
-      case 'about':
-        return <AboutApp />;
-      case 'music':
-      case 'music-player':
-        return <MusicPlayerApp document={document} />;
-      case 'claude':
-        return <ClaudeApp />;
-      case 'community':
-        return <CommunityApp />;
-      case 'os-lab':
-        return <ExperimentsApp />;
-      case 'linux-desktop':
-        return <LinuxDesktopApp />;
-      default:
-        return null;
-    }
-  };
 
   const isCovered = windows.some(({ isOpen, isMinimized, isMaximized }) => isOpen && !isMinimized && isMaximized);
 
@@ -118,7 +123,7 @@ const DesktopContent: React.FC = () => {
               .filter((win) => win.isOpen)
               .map((win) => (
                 <DesktopWindow key={win.id} windowState={win}>
-                  {renderAppContent(win)}
+                  <AppContent appId={win.appId} document={win.document} isMinimized={win.isMinimized} isFocused={win.isFocused} />
                 </DesktopWindow>
               ))}
           </main>

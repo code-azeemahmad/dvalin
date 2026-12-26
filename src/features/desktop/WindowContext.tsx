@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import { WindowState } from './types';
 import { APP_REGISTRY } from './appRegistry';
-import { centerInArea, fitToArea, getDesktopArea } from './desktopArea';
+import { centerInArea, clampPosition, fitToArea, getDesktopArea } from './desktopArea';
 import { trackLaunchPoint } from './launchPoint';
 import { getDisplayScale } from '@/features/settings/useSettings';
 import { EmulatorManager } from '@/features/emulator/EmulatorManager';
@@ -221,16 +221,11 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   const moveWindow = useCallback((id: string, x: number, y: number) => {
-    const area = getDesktopArea(getDisplayScale());
-
-    // Viewport clamping
-    const clampedY = Math.max(0, Math.min(y, area.height - 40));
-    const clampedX = Math.max(-200, Math.min(x, area.width - 100));
-
+    const position = clampPosition({ x, y }, getDesktopArea(getDisplayScale()));
     setWindows((prev) =>
       prev.map((win) => {
         if (win.id === id && !win.isMaximized) {
-          return { ...win, position: { x: clampedX, y: clampedY } };
+          return { ...win, position };
         }
         return win;
       })

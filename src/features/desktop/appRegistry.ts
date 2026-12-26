@@ -179,6 +179,16 @@ export const APP_REGISTRY: Record<string, AppDefinition> = {
     defaultSize: { width: 620, height: 520 },
     isSingleton: true,
   },
+  'mine': {
+    id: 'mine',
+    title: "Dvalin's Mine",
+    iconName: 'Pickaxe',
+    category: 'tools',
+    target: 'host',
+    description: 'Dig for gems, and climb out before your lantern dies.',
+    defaultSize: { width: 720, height: 560 },
+    isSingleton: true,
+  },
   'music': {
     id: 'music',
     title: 'Music Player',

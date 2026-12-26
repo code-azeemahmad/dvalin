@@ -71,7 +71,7 @@ export const TopMenuBar: React.FC = () => {
   ];
 
   return (
-    <header className="top-menu-bar relative z-40 flex h-10 shrink-0 select-none items-center justify-between border-b border-tide-glow/25 bg-tide-bar/80 px-4 font-mono text-[13px] font-bold text-white shadow-sm backdrop-blur-md">
+    <header className="top-menu-bar relative z-40 flex h-10 shrink-0 select-none items-center justify-between border-b border-tide-glow/25 bg-tide-bar/95 px-4 font-mono text-[13px] font-bold text-white shadow-sm">
       <div className="flex items-center gap-3">
         {menus.map(({ name, label, items }) => (
           <div key={name} className="relative">

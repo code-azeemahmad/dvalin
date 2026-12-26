@@ -90,6 +90,7 @@ export const RetroDesktopIcons: React.FC = () => {
           <DesktopIcon label="Calculator" onOpen={() => openWindow('calculator')}><PixelIcon name="calculator" className="h-9 w-9" /></DesktopIcon>
           <DesktopIcon label="Durin's Journal" onOpen={() => openWindow('text-editor', 'journal')}><JournalIcon /></DesktopIcon>
           <DesktopIcon label="archive" onOpen={() => openWindow('file-explorer')}><ArchiveIcon /></DesktopIcon>
+          <DesktopIcon label="Dvalin's Mine" onOpen={() => openWindow('mine')}><PixelIcon name="pickaxe" className="h-9 w-9" /></DesktopIcon>
         </div>
         <div className="flex flex-col gap-4">
           <DesktopIcon label="Control Panel" onOpen={() => openWindow('control-panel')}><PixelIcon name="sliders" className="h-9 w-9" /></DesktopIcon>

@@ -115,8 +115,8 @@ export const BootingScreen: React.FC<BootingScreenProps> = ({ onComplete }) => {
               role="progressbar"
               aria-label="Starting Dvalin OS"
               aria-valuenow={progress}
-              className="h-full rounded-full bg-accent transition-all duration-150 ease-out"
-              style={{ width: `${progress}%` }}
+              className="h-full rounded-full bg-accent transition-transform duration-150 ease-out"
+              style={{ transform: `translateX(${progress - 100}%)` }}
             />
           </div>
 
