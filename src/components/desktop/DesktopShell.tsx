@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { WindowProvider, useWindowManager } from '@/features/desktop/WindowContext';
 import { useSettings } from '@/features/settings/useSettings';
 import { WindowState } from '@/features/desktop/types';
 import { getTheme, getThemeVariables } from '@/features/desktop/themes';
+import { EmulatorManager } from '@/features/emulator/EmulatorManager';
 import { useEmulator } from '@/features/emulator/useEmulator';
 import { DesktopWindow } from './DesktopWindow';
 import { BootingScreen } from '@/components/retro/BootingScreen';
@@ -10,6 +11,7 @@ import { UserSignInScreen } from '@/components/retro/UserSignInScreen';
 import { TopMenuBar } from '@/components/retro/TopMenuBar';
 import { RetroDesktopIcons } from '@/components/retro/RetroDesktopIcons';
 import { RetroDock } from '@/components/retro/RetroDock';
+import { OffScreen } from '@/components/retro/OffScreen';
 
 // Applications
 import { TerminalApp } from '@/components/applications/TerminalApp';
@@ -21,6 +23,10 @@ import { MessagesApp } from '@/components/applications/MessagesApp';
 import { BrowserApp } from '@/components/applications/BrowserApp';
 import { TrashApp } from '@/components/applications/TrashApp';
 import { AboutApp } from '@/components/applications/AboutApp';
+import { SystemInfoApp } from '@/components/applications/SystemInfoApp';
+import { LicensesApp } from '@/components/applications/LicensesApp';
+import { EraseMemoryApp } from '@/components/applications/EraseMemoryApp';
+import { ShutDownApp } from '@/components/applications/ShutDownApp';
 import { MusicPlayerApp } from '@/components/applications/MusicPlayerApp';
 import { ClaudeApp } from '@/components/applications/ClaudeApp';
 import { CommunityApp } from '@/components/applications/CommunityApp';
@@ -29,8 +35,10 @@ import { ExperimentsApp } from '@/features/experiments/components/ExperimentsApp
 import { LinuxDesktopApp } from '@/components/applications/LinuxDesktopApp';
 import { resolveAssetPath } from '@/utils/assetPath';
 
+type AppContentProps = Pick<WindowState, 'appId' | 'document' | 'isMinimized' | 'isFocused'> & { onShutDown: () => void };
+
 /** Kept as it is while other windows open, move or close. */
-const AppContent = React.memo<Pick<WindowState, 'appId' | 'document' | 'isMinimized' | 'isFocused'>>(({ appId, document, isMinimized, isFocused }) => {
+const AppContent = React.memo<AppContentProps>(({ appId, document, isMinimized, isFocused, onShutDown }) => {
   switch (appId) {
     case 'terminal':
       return <TerminalApp />;
@@ -51,6 +59,14 @@ const AppContent = React.memo<Pick<WindowState, 'appId' | 'document' | 'isMinimi
       return <TrashApp />;
     case 'about':
       return <AboutApp />;
+    case 'system-info':
+      return <SystemInfoApp />;
+    case 'licenses':
+      return <LicensesApp />;
+    case 'erase-memory':
+      return <EraseMemoryApp />;
+    case 'shut-down':
+      return <ShutDownApp onShutDown={onShutDown} />;
     case 'music':
     case 'music-player':
       return <MusicPlayerApp document={document} />;
@@ -70,7 +86,7 @@ const AppContent = React.memo<Pick<WindowState, 'appId' | 'document' | 'isMinimi
 });
 AppContent.displayName = 'AppContent';
 
-const DesktopContent: React.FC = () => {
+const DesktopContent: React.FC<{ onTurnOn: () => void }> = ({ onTurnOn }) => {
   const { windows } = useWindowManager();
   const { settings } = useSettings();
   const { displayScale, theme, wallpaper } = settings;
@@ -81,10 +97,18 @@ const DesktopContent: React.FC = () => {
       document.documentElement.style.setProperty(name, String(value));
     }
   }, [theme]);
-  const { bootWithSnapshotFastResume } = useEmulator();
+  const { bootWithSnapshotFastResume, gracefulShutdown } = useEmulator();
 
-  // Screen state machine: booting -> signin -> desktop
-  const [screenState, setScreenState] = useState<'booting' | 'signin' | 'desktop'>('booting');
+  // Screen state machine: booting -> signin -> desktop -> shutting-down -> off
+  const [screenState, setScreenState] = useState<'booting' | 'signin' | 'desktop' | 'shutting-down' | 'off'>('booting');
+
+  const shutDown = useCallback((): void => {
+    setScreenState('shutting-down');
+    // Before its first prompt the system cannot answer, so there is nothing to wait for
+    void gracefulShutdown(EmulatorManager.getInstance().getIsShellReady() ? undefined : 0)
+      .catch((error: unknown) => console.warn('The system did not shut down cleanly:', error))
+      .finally(() => setScreenState('off'));
+  }, [gracefulShutdown]);
 
   // Started during the boot screen, so the Terminal is ready sooner
   // Only once: a VM the user shuts down later must stay off
@@ -109,6 +133,7 @@ const DesktopContent: React.FC = () => {
     >
       {screenState === 'booting' && <BootingScreen onComplete={() => setScreenState('signin')} />}
       {screenState === 'signin' && <UserSignInScreen onSignIn={() => setScreenState('desktop')} />}
+      {(screenState === 'shutting-down' || screenState === 'off') && <OffScreen isOff={screenState === 'off'} onTurnOn={onTurnOn} />}
       {screenState === 'desktop' && (
         <div
           className="relative flex h-full w-full flex-1 flex-col overflow-hidden bg-cover bg-center"
@@ -123,7 +148,7 @@ const DesktopContent: React.FC = () => {
               .filter((win) => win.isOpen)
               .map((win) => (
                 <DesktopWindow key={win.id} windowState={win}>
-                  <AppContent appId={win.appId} document={win.document} isMinimized={win.isMinimized} isFocused={win.isFocused} />
+                  <AppContent appId={win.appId} document={win.document} isMinimized={win.isMinimized} isFocused={win.isFocused} onShutDown={shutDown} />
                 </DesktopWindow>
               ))}
           </main>
@@ -136,9 +161,11 @@ const DesktopContent: React.FC = () => {
 };
 
 export const DesktopShell: React.FC = () => {
+  // Turning on starts again with no open windows
+  const [startCount, setStartCount] = useState<number>(0);
   return (
-    <WindowProvider>
-      <DesktopContent />
+    <WindowProvider key={startCount}>
+      <DesktopContent onTurnOn={() => setStartCount((count) => count + 1)} />
     </WindowProvider>
   );
 };

@@ -34,7 +34,7 @@ export const THEMES: readonly Theme[] = [
     wallpaper: '/wallpapers/blue_dragon_wallpaper_1920x1080_v3.webp',
     palette: {
       abyss: '#041019', deep: '#071c29', bar: '#0b3349', line: '#1d5570', glow: '#43b3cf',
-      mist: '#93bdca', ice: '#d3f1f7', porcelain: '#e8eee4', ink: '#15202b', accent: '#ffd75e',
+      mist: '#93bdca', ice: '#d3f1f7', porcelain: '#e8eee4', ink: '#15202b', accent: '#ffffff',
     },
   },
   {

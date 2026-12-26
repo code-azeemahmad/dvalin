@@ -46,8 +46,12 @@ export const TopMenuBar: React.FC = () => {
     {
       name: 'Dvalin Menu',
       items: [
-        { label: 'About Dvalin OS', onChoose: () => openWindow('about') },
-        { label: 'Control Panel', onChoose: () => openWindow('control-panel') },
+        { label: 'About This OS', onChoose: () => openWindow('about') },
+        { label: 'System Info', onChoose: () => openWindow('system-info') },
+        { label: 'Settings', onChoose: () => openWindow('control-panel') },
+        { label: 'Licenses', onChoose: () => openWindow('licenses') },
+        { label: 'Erase Memory…', onChoose: () => openWindow('erase-memory') },
+        { label: 'Shut Down', onChoose: () => openWindow('shut-down') },
       ],
     },
     {
@@ -82,12 +86,12 @@ export const TopMenuBar: React.FC = () => {
               aria-expanded={activeMenu === name}
               onClick={() => setActiveMenu(activeMenu === name ? null : name)}
               onMouseEnter={() => activeMenu && setActiveMenu(name)}
-              className={`flex h-8 cursor-pointer items-center rounded-md hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-tide-glow ${label ? 'px-2.5' : 'px-1'} ${activeMenu === name ? 'bg-white/20' : ''}`}
+              className={`flex h-8 cursor-pointer items-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-tide-glow ${label ? 'px-2.5' : 'px-1'} ${activeMenu === name ? 'bg-tide-abyss' : 'hover:bg-white/15'}`}
             >
               {label ?? <BerryLogo size={26} />}
             </button>
             {activeMenu === name && (
-              <div role="menu" className="absolute left-0 top-full mt-1.5 w-56 rounded-lg border border-tide-line bg-tide-deep p-1.5 shadow-2xl shadow-black/60">
+              <div role="menu" className="absolute left-0 top-full w-max min-w-44 border-2 border-tide-glow bg-tide-deep/85 p-1.5 shadow-[4px_4px_0_rgb(0_0_0/0.45)]">
                 {items.map(({ label: itemLabel, onChoose }) => (
                   <button
                     key={itemLabel}
@@ -98,7 +102,7 @@ export const TopMenuBar: React.FC = () => {
                       onChoose?.();
                       setActiveMenu(null);
                     }}
-                    className="block w-full cursor-pointer rounded-md px-3 py-2 text-left font-normal text-tide-ice hover:bg-accent hover:text-ink focus-visible:bg-accent focus-visible:text-ink focus-visible:outline-none disabled:cursor-default disabled:bg-transparent disabled:text-tide-mist/60"
+                    className="block w-full cursor-pointer whitespace-nowrap px-3 py-1.5 text-left text-tide-ice hover:bg-accent hover:text-ink focus-visible:bg-accent focus-visible:text-ink focus-visible:outline-none disabled:cursor-default disabled:bg-transparent disabled:text-tide-mist/60"
                   >
                     {itemLabel}
                   </button>

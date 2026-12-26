@@ -28,11 +28,13 @@ import {
   Asterisk,
   BookHeart,
   Pickaxe,
+  Eraser,
+  Power,
   type LucideIcon,
 } from 'lucide-react';
 
 const ICONS: Record<string, LucideIcon> = {
-  Monitor, Terminal, Settings, Info, FileText, Folder, Calculator, Sliders, MessageSquare, Globe, Trash2, Music, Asterisk, BookHeart, Pickaxe,
+  Monitor, Terminal, Settings, Info, FileText, Folder, Calculator, Sliders, MessageSquare, Globe, Trash2, Music, Asterisk, BookHeart, Pickaxe, Eraser, Power,
 };
 
 const CONTROL =

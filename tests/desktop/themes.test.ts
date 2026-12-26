@@ -33,6 +33,10 @@ describe('themes', () => {
     expect(contrast('#ffffff', palette.bar)).toBeGreaterThanOrEqual(MIN_CONTRAST);
   });
 
+  it('highlights in white in the blue dragon theme', () => {
+    expect(getTheme('dragon-tide').palette.accent).toBe('#ffffff');
+  });
+
   it('gives every colour to the stylesheet as channels', () => {
     const variables = getThemeVariables(getTheme('dragon-tide')) as Record<string, string>;
     expect(variables['--abyss']).toBe('4 16 25');
