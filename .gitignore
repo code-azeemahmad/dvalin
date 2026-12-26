@@ -59,3 +59,4 @@ id_rsa*
 # Shared Claude Code rules and skills (personal settings stay local)
 !/.claude/**/*.md
 .claude/settings.local.json
+.vercel
