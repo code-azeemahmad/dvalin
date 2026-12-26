@@ -29,7 +29,7 @@ function toCanvas(canvas: HTMLCanvasElement, event: { clientX: number; clientY: 
   return [(event.clientX - left) / scale, (event.clientY - top) / scale];
 }
 
-/** Clawd the crab builds the words that are typed, brick by brick. The starburst lets it out onto the desktop. */
+/** Claude the crab builds the words that are typed, brick by brick. The starburst lets it out onto the desktop. */
 export const ClaudeApp: React.FC = () => {
   const { openWindow } = useWindowManager();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -98,8 +98,8 @@ export const ClaudeApp: React.FC = () => {
         />
         <button
           type="button"
-          aria-label={exit ? 'Call Clawd home' : 'Let Clawd out'}
-          title={exit ? 'Call Clawd home' : 'Let Clawd out'}
+          aria-label={exit ? 'Call Claude home' : 'Let Claude out'}
+          title={exit ? 'Call Claude home' : 'Let Claude out'}
           onClick={() => (exit ? bringHome() : stageRef.current?.sendCrabAway())}
           className="group absolute bottom-3 right-4 cursor-pointer rounded-full p-1 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f0d5ca]"
         >
@@ -111,8 +111,8 @@ export const ClaudeApp: React.FC = () => {
         type="text"
         value={text}
         onChange={(event) => handleType(event.target.value)}
-        aria-label="Words for Clawd to build"
-        placeholder={exit ? 'Clawd is out. Click him, or type, to bring him home.' : 'Type a word and Clawd builds it'}
+        aria-label="Words for Claude to build"
+        placeholder={exit ? 'Claude is out. Click him, or type, to bring him home.' : 'Type a word and Claude builds it'}
         autoComplete="off"
         spellCheck={false}
         className="h-11 shrink-0 select-text border-t border-[#d97757]/40 bg-black px-5 font-mono text-sm text-white caret-[#d97757] outline-none placeholder:text-[#c9a294] focus:border-[#d97757]"
