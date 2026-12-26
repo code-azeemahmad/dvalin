@@ -47,6 +47,12 @@ function getView(width: number, height: number, x: number, y: number): View {
   };
 }
 
+/** The middle of the tile Dvalin is in, in art pixels from the top left corner of the picture */
+export function getDwarfPlace({ x, y }: Run, width: number, height: number): [number, number] {
+  const { left, top } = getView(width, height, x, y);
+  return [(x + 0.5) * ART - left, (y + 0.5) * ART - top];
+}
+
 function forEachTile({ rows }: Run, { width, height, left, top }: View, visit: Visit): void {
   const lastY = Math.min(rows.length - 1, Math.floor((top + height) / ART));
   const lastX = Math.min(MINE_WIDTH - 1, Math.floor((left + width) / ART));

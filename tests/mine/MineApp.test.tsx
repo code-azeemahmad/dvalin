@@ -159,3 +159,62 @@ it('ends a lost run that is left before its message came', () => {
   expect(button('Keep digging')).toBeUndefined();
   expect(button('Dig again')).toBeDefined();
 });
+
+// The picture is 300 by 150 art pixels here, and Dvalin stands at its middle column, below the sky
+const DVALIN = { x: 150, y: 72 };
+const point = (type: string, x: number, y: number, options: PointerEventInit = {}): void => {
+  const canvas = container.querySelector('canvas')!;
+  vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 300, 150));
+  act(() => { canvas.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, ...options })); });
+};
+const useEarth = (): void => {
+  vi.mocked(makeRow).mockImplementation((_, y) => Array(24).fill(y === 0 ? 'open' : y === 1 ? 'copper' : 'earth'));
+  act(() => root.render(<MineApp key="earth" isActive />));
+  start();
+};
+
+it('digs towards a finger or mouse that is held down, until it is lifted', () => {
+  useEarth();
+  point('pointerdown', DVALIN.x + 10, DVALIN.y + 60);
+  pass(1500);
+  const depth = parseInt(read('depth')!, 10);
+  expect(depth).toBeGreaterThan(1);
+  point('pointerup', DVALIN.x + 10, DVALIN.y + 60);
+  pass(500);
+  const stopped = read('depth');
+  pass(1000);
+  expect(read('depth')).toBe(stopped);
+});
+
+it('follows a finger that slides to another side', () => {
+  useEarth();
+  point('pointerdown', DVALIN.x, DVALIN.y + 60);
+  pass(1500);
+  point('pointermove', DVALIN.x, 0);
+  pass(4000);
+  expect(read('depth')).toBe('0 m');
+});
+
+it('takes one step for a short tap, and none for a tap on Dvalin or with another button', () => {
+  useEarth();
+  const tap = (x: number, y: number, options?: PointerEventInit): void => {
+    point('pointerdown', x, y, options);
+    point('pointerup', x, y, options);
+    pass(600);
+  };
+  tap(DVALIN.x, DVALIN.y);
+  tap(DVALIN.x, DVALIN.y + 60, { button: 2 });
+  expect(read('haul')).toBe('0');
+  tap(DVALIN.x, DVALIN.y + 60);
+  expect(read('haul')).toBe('10');
+  expect(read('depth')).toBe('0 m');
+});
+
+it('forgets a held finger when the game pauses', () => {
+  useEarth();
+  point('pointerdown', DVALIN.x, DVALIN.y + 60);
+  key('keydown', 'p');
+  key('keydown', 'p');
+  pass(1000);
+  expect(read('haul')).toBe('0');
+});

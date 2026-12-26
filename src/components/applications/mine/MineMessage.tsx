@@ -11,6 +11,7 @@ const LOSSES: Readonly<Record<LostTo, readonly [string, string]>> = {
 
 const CONTROLS: readonly (readonly [string, string])[] = [
   ['Arrows or WASD', 'move and dig'],
+  ['Press and hold', 'go that way, with finger or mouse'],
   ['Enter', 'end the run, at the surface'],
   ['P or Space', 'pause'],
 ];

@@ -1,9 +1,10 @@
 import { RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { TICK_MS } from './balance';
 import { readBestHaul, saveBestHaul } from './bestHaul';
-import { drawMine, Picture } from './drawMine';
+import { drawMine, getDwarfPlace, Picture } from './drawMine';
 import { Effects } from './effects';
 import { getEvents } from './events';
+import { getPointerDirection } from './pointer';
 import { bank, startRun, step } from './rules';
 import { MineSounds } from './sounds';
 import { ART } from './sprites';
@@ -32,6 +33,13 @@ export interface Mine {
   bankHaul: () => void;
   press: (direction: Direction) => void;
   release: (direction: Direction) => void;
+  /** A finger or mouse button that is down at this place on the screen, or null once it is up */
+  point: (place: ScreenPlace | null) => void;
+}
+
+export interface ScreenPlace {
+  clientX: number;
+  clientY: number;
 }
 
 const makeRun = (): Run => startRun(Math.floor(Math.random() * SEEDS));
@@ -51,6 +59,14 @@ function paint(canvas: HTMLCanvasElement | null, picture: Picture): void {
   drawMine(ctx, width, height, picture);
 }
 
+/** Which way a place on the screen is from Dvalin, also when the desktop is scaled */
+function aim(canvas: HTMLCanvasElement | null, run: Run, place: ScreenPlace | null): Direction | null {
+  const rect = canvas?.getBoundingClientRect();
+  if (!canvas || !rect?.width || !place) return null;
+  const [x, y] = getDwarfPlace(run, canvas.width, canvas.height);
+  return getPointerDirection(((place.clientX - rect.left) / rect.width) * canvas.width - x, ((place.clientY - rect.top) / rect.height) * canvas.height - y);
+}
+
 /** Runs the game and draws it. It pauses by itself when it is not active, and waits for the player to go on. */
 export function useMine(canvasRef: RefObject<HTMLCanvasElement>, isActive: boolean, loudness: number): Mine {
   const [phase, setPhase] = useState<Phase>('ready');
@@ -62,6 +78,7 @@ export function useMine(canvasRef: RefObject<HTMLCanvasElement>, isActive: boole
   const heldRef = useRef<readonly Direction[]>([]);
   /** A key that may be up again before the next tick */
   const tappedRef = useRef<Direction | null>(null);
+  const pointerRef = useRef<ScreenPlace | null>(null);
 
   const [effects] = useState<Effects>(() => new Effects(prefersReducedMotion()));
   const [sounds] = useState<MineSounds>(() => new MineSounds(loudness));
@@ -81,6 +98,7 @@ export function useMine(canvasRef: RefObject<HTMLCanvasElement>, isActive: boole
   const letGo = useCallback((): void => {
     heldRef.current = [];
     tappedRef.current = null;
+    pointerRef.current = null;
   }, []);
 
   const pause = useCallback((): void => {
@@ -105,7 +123,7 @@ export function useMine(canvasRef: RefObject<HTMLCanvasElement>, isActive: boole
     let ending = 0;
     let frame = 0;
     const tick = (): void => {
-      const direction = heldRef.current[0] ?? tappedRef.current;
+      const direction = heldRef.current[0] ?? aim(canvasRef.current, runRef.current, pointerRef.current) ?? tappedRef.current;
       const next = step(runRef.current, direction);
       if (!next.action || next.action.elapsed === 0) tappedRef.current = null; // It has been used
       show(next);
@@ -184,6 +202,11 @@ export function useMine(canvasRef: RefObject<HTMLCanvasElement>, isActive: boole
     },
     release: (direction) => {
       heldRef.current = heldRef.current.filter((held) => held !== direction);
+    },
+    point: (place) => {
+      if (phase !== 'playing') return;
+      if (place && !pointerRef.current) tappedRef.current = aim(canvasRef.current, runRef.current, place);
+      pointerRef.current = place;
     },
   };
 }

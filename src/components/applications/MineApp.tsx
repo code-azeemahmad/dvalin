@@ -52,6 +52,21 @@ export const MineApp: React.FC<{ isActive: boolean }> = ({ isActive }) => {
     else if (phase === 'paused') goOn();
   };
 
+  const isDownRef = useRef<boolean>(false);
+  const handlePointerDown = (event: React.PointerEvent<HTMLCanvasElement>): void => {
+    if (event.button !== 0 || event.isPrimary === false) return;
+    takeKeyboard();
+    // So it is noticed when a finger is lifted outside the mine
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    isDownRef.current = true;
+    mine.point({ clientX: event.clientX, clientY: event.clientY });
+  };
+  const handlePointerUp = (event: React.PointerEvent<HTMLCanvasElement>): void => {
+    if (event.isPrimary === false) return;
+    isDownRef.current = false;
+    mine.point(null);
+  };
+
   return (
     <div
       ref={rootRef}
@@ -69,7 +84,18 @@ export const MineApp: React.FC<{ isActive: boolean }> = ({ isActive }) => {
     >
       <MineBar mine={mine} onBank={bankHaul} />
       <div className="relative min-h-0 flex-1 overflow-hidden">
-        <canvas ref={canvasRef} role="img" aria-label={`The mine, ${run.y} metres deep`} className="absolute left-0 top-0 [image-rendering:pixelated]" />
+        <canvas
+          ref={canvasRef}
+          role="img" aria-label={`The mine, ${run.y} metres deep`}
+          onPointerDown={handlePointerDown}
+          onPointerMove={(event) => {
+            if (isDownRef.current && phase === 'playing' && event.isPrimary !== false) mine.point({ clientX: event.clientX, clientY: event.clientY });
+          }}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          onContextMenu={(event) => event.preventDefault()} // A long press is not a right click
+          className="absolute left-0 top-0 touch-none [image-rendering:pixelated]"
+        />
         <MineMessage mine={mine} onContinue={goOn} />
       </div>
     </div>
