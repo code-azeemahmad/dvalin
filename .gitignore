@@ -60,3 +60,8 @@ id_rsa*
 !/.claude/**/*.md
 .claude/settings.local.json
 .vercel
+
+
+.mp4
+sample_community_video.mp4
+sample_message_app.mp4
