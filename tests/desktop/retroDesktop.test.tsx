@@ -46,6 +46,9 @@ describe('Retro Desktop Redesign Components', () => {
     expect(container.textContent).toContain('Just press Enter.');
     const input = container.querySelector('input[type="password"]');
     expect(input).toBeDefined();
+    // The only link to /about that search engines find in the running page
+    const about = Array.from(container.querySelectorAll('a')).find((link) => link.textContent === 'What is Dvalin OS?');
+    expect(about?.getAttribute('href')).toMatch(/\/about$/);
   });
 
   it('renders TopMenuBar with logo, menus, Wi-Fi, battery, and clock', () => {

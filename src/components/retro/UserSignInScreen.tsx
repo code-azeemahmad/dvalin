@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useSettings } from '@/features/settings/useSettings';
 import { resolveAssetPath } from '@/utils/assetPath';
+import { FOCUS_RING } from '@/components/shared/styles';
 
 interface UserSignInScreenProps {
   onSignIn: () => void;
@@ -90,17 +91,19 @@ export const UserSignInScreen: React.FC<UserSignInScreenProps> = ({ onSignIn }) 
               className="w-56 px-5 py-2.5 rounded-full bg-tide-abyss/70 border border-tide-glow/60 text-white placeholder-tide-ice text-center text-xs tracking-wider focus:outline-none focus:ring-2 focus:ring-tide-glow focus:bg-tide-abyss/90 backdrop-blur-md shadow-lg transition-all"
             />
 
-            {/* Comic speech bubble: "It's open. Just press Enter." */}
+            {/* Comic speech bubble: "It's open. Just press Enter." Below the input on phones, where it does not fit beside it */}
             <div
               onClick={onSignIn}
-              className="absolute left-full ml-3 top-1/2 -translate-y-1/2 bg-white text-ink border-2 border-black rounded-sm px-3 py-1.5 font-mono text-[11px] font-bold shadow-[3px_3px_0px_rgba(0,0,0,0.8)] cursor-pointer hover:bg-porcelain transition-transform active:translate-x-0.5 active:translate-y-0.5 whitespace-nowrap"
+              className="relative mx-auto mt-4 w-fit sm:absolute sm:left-full sm:top-1/2 sm:ml-3 sm:mt-0 sm:-translate-y-1/2 bg-white text-ink border-2 border-black rounded-sm px-3 py-1.5 font-mono text-[11px] font-bold shadow-[3px_3px_0px_rgba(0,0,0,0.8)] cursor-pointer hover:bg-porcelain transition-transform active:translate-x-0.5 active:translate-y-0.5 whitespace-nowrap"
             >
-              {/* Pointer arrow pointing left */}
+              {/* Pointer arrow pointing up, or left beside the input */}
+              <div className="absolute -top-2 left-1/2 h-0 w-0 -translate-x-1/2 border-x-[6px] border-b-[8px] border-x-transparent border-b-black sm:hidden" />
+              <div className="absolute -top-[5px] left-1/2 h-0 w-0 -translate-x-1/2 border-x-[5px] border-b-[6px] border-x-transparent border-b-white sm:hidden" />
               <div
-                className="absolute -left-2 top-1/2 -translate-y-1/2 w-0 h-0 border-y-[6px] border-y-transparent border-r-[8px] border-r-black"
+                className="hidden sm:block absolute -left-2 top-1/2 -translate-y-1/2 w-0 h-0 border-y-[6px] border-y-transparent border-r-[8px] border-r-black"
               />
               <div
-                className="absolute -left-[5px] top-1/2 -translate-y-1/2 w-0 h-0 border-y-[5px] border-y-transparent border-r-[6px] border-r-white"
+                className="hidden sm:block absolute -left-[5px] top-1/2 -translate-y-1/2 w-0 h-0 border-y-[5px] border-y-transparent border-r-[6px] border-r-white"
               />
               <div>It's open.</div>
               <div>Just press Enter.</div>
@@ -108,6 +111,14 @@ export const UserSignInScreen: React.FC<UserSignInScreenProps> = ({ onSignIn }) 
           </div>
         </form>
       </div>
+
+      {/* The page as search engines see it ends here, so it says what this is */}
+      <p className="absolute inset-x-0 bottom-6 z-10 px-6 text-center font-mono text-xs text-tide-ice">
+        A retro desktop in your browser.{' '}
+        <a href={resolveAssetPath('about')} target="_blank" rel="noopener" className={`inline-block rounded underline hover:text-white ${FOCUS_RING}`}>
+          What is Dvalin OS?
+        </a>
+      </p>
     </div>
   );
 };
