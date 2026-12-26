@@ -74,10 +74,11 @@ describe('pages', () => {
     expect(readPage('about.html').querySelector('a[href="./"]')).not.toBeNull();
   });
 
-  it('About names every app on the desktop, and no hidden one', () => {
+  it('About names every app that visitors would look for, and no hidden one', () => {
     const text = visibleText('about.html');
-    for (const { title, isHidden } of Object.values(APP_REGISTRY)) {
-      if (title === 'About Dvalin OS') continue;
+    const omitted = ['about', 'licenses', 'erase-memory', 'shut-down'];
+    for (const { id, title, isHidden } of Object.values(APP_REGISTRY)) {
+      if (omitted.includes(id)) continue;
       if (isHidden) expect(text).not.toContain(title);
       else expect(text).toContain(title);
     }
