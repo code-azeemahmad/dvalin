@@ -336,7 +336,7 @@ Cross-Origin-Embedder-Policy: credentialless
 
 Pre-configured deployment manifests are included in the repository:
 
-- **Vercel (used for the public site):** Configured via [`vercel.json`](vercel.json). Run `vercel deploy --prod` to publish.
+- **Vercel (used for the public site):** Configured via [`vercel.json`](vercel.json). Pushes to `main` publish the site; pull requests get preview deployments.
 - **Cloudflare Pages:** Configured via [`public/_headers`](file:///home/ubuntu/projects/webos/public/_headers).
 - **Netlify:** Configured via [`netlify.toml`](file:///home/ubuntu/projects/webos/netlify.toml).
 - **Docker / Nginx:** Production-ready container using [`Dockerfile`](file:///home/ubuntu/projects/webos/Dockerfile) and [`nginx.conf`](file:///home/ubuntu/projects/webos/nginx.conf):
