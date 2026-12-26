@@ -36,6 +36,7 @@ const ICONS = {
   picture: ['............', 'kkkkkkkkkkkk', 'kwwwwwwwwwwk', 'kwbbbbbbbbwk', 'kwbbbbbyybwk', 'kwbbbbbyybwk', 'kwbgbbbbbbwk', 'kwgggbbgbbwk', 'kwggggggggwk', 'kwwwwwwwwwwk', 'kkkkkkkkkkkk', '............'],
   disc: ['....kkkk....', '..kkrrrrkk..', '.krrrrrrrrk.', '.krrrrrrwrk.', 'krrrkkkkrwrk', 'krrrkwwkrrrk', 'krrrkwwkrrrk', 'krrrkkkkrrrk', '.krrrrrrrrk.', '.krrrrrrrrk.', '..kkrrrrkk..', '....kkkk....'],
   info: ['............', '...kkkkkk...', '..kbbbbbbk..', '.kbbbwwbbbk.', '.kbbbbbbbbk.', '.kbbwwwbbbk.', '.kbbbwwbbbk.', '.kbbbwwbbbk.', '.kbbwwwwbbk.', '..kbbbbbbk..', '...kkkkkk...', '............'],
+  power: ['............', '.....kk.....', '..kk.kk.kk..', '.krrkkkkrrk.', '.krk.kk.krk.', 'krrk.kk.krrk', 'krrk....krrk', 'krrk....krrk', '.krrk..krrk.', '.krrrkkrrrk.', '..krrrrrrk..', '...kkkkkk...'],
 } as const;
 
 export type PixelIconName = keyof typeof ICONS;

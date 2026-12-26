@@ -37,7 +37,7 @@ const KEY_COLORS: Record<KeyStyle, string> = {
   number: 'bg-porcelain text-ink hover:brightness-110',
   tool: 'bg-tide-mist text-ink hover:brightness-110',
   operator: 'bg-tide-bar text-accent hover:bg-tide-line hover:text-white',
-  equals: 'bg-accent text-ink hover:brightness-110',
+  equals: 'bg-accent text-ink hover:brightness-90',
 };
 
 /** Long results stay whole: the digits get smaller. */

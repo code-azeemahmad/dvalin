@@ -58,7 +58,7 @@ export const ReplyBar: React.FC<ReplyBarProps> = ({ suggestions, onSend }) => {
           aria-label="Send"
           title="Send"
           disabled={!draft.trim()}
-          className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-black bg-accent text-ink enabled:hover:brightness-110 disabled:cursor-default disabled:opacity-45 ${FOCUS_RING}`}
+          className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-black bg-accent text-ink enabled:hover:brightness-90 disabled:cursor-default disabled:opacity-45 ${FOCUS_RING}`}
         >
           <ArrowUp className="h-4 w-4" aria-hidden="true" />
         </button>

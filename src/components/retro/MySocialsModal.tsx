@@ -116,7 +116,7 @@ export const MySocialsModal: React.FC<MySocialsModalProps> = ({ isOpen, onClose 
                   className="w-full h-full object-cover rounded-xl"
                 />
               </div>
-              <span className="mt-1.5 text-[11px] sm:text-xs font-mono font-bold text-white text-center tracking-wide group-hover:text-accent transition-colors">
+              <span className="mt-1.5 text-[11px] sm:text-xs font-mono font-bold text-white text-center tracking-wide group-hover:text-tide-glow transition-colors">
                 {item.name}
               </span>
             </a>

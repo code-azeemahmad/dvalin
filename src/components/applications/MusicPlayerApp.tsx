@@ -33,7 +33,7 @@ const TrackList: React.FC<{ current: MusicTrack; isPlaying: boolean; onSelect: (
             >
               <Disc color={track.color} isSpinning={isCurrent && isPlaying} className="h-9 w-9" />
               <span className="min-w-0">
-                <span className={`block font-mono text-xs font-bold ${isCurrent ? 'text-accent' : 'text-white'}`}>{track.name}</span>
+                <span className={`block font-mono text-xs font-bold ${isCurrent ? 'text-tide-glow' : 'text-white'}`}>{track.name}</span>
                 <span className="block truncate text-[11px] text-tide-mist">{track.subtitle}</span>
               </span>
             </button>
@@ -96,7 +96,7 @@ export const MusicPlayerApp: React.FC<{ document?: { id: string } }> = ({ docume
             aria-label={isPlaying ? 'Pause' : 'Play'}
             title={isPlaying ? 'Pause (space bar)' : 'Play (space bar)'}
             onClick={player.toggle}
-            className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-2 border-black bg-accent text-ink shadow-[0_3px_0_#000] hover:brightness-110 active:translate-y-[3px] active:shadow-none ${FOCUS}`}
+            className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-2 border-black bg-accent text-ink shadow-[0_3px_0_#000] hover:brightness-90 active:translate-y-[3px] active:shadow-none ${FOCUS}`}
           >
             {isPlaying ? <Pause className="h-5 w-5 fill-current" /> : <Play className="ml-0.5 h-5 w-5 fill-current" />}
           </button>

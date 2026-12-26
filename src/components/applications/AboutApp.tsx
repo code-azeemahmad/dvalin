@@ -4,8 +4,7 @@ import { BerryLogo } from '@/components/retro/BerryLogo';
 import { SOCIAL_LINKS } from '@/components/retro/MySocialsModal';
 import { resolveAssetPath } from '@/utils/assetPath';
 import { FOCUS_RING } from '@/components/shared/styles';
-
-const VERSION = '1.0.0';
+import { OS_VERSION } from '@/features/desktop/version';
 
 export const AboutApp: React.FC = () => (
   <div className="flex h-full w-full select-none flex-col items-center overflow-y-auto bg-tide-deep px-6 py-7 text-center text-tide-ice">
@@ -14,7 +13,7 @@ export const AboutApp: React.FC = () => (
     </div>
     <h1 className="mt-5 font-mono text-2xl font-bold text-white">Dvalin OS</h1>
     <p className="mt-1 text-xs text-tide-mist">
-      Version {VERSION}
+      Version {OS_VERSION}
       <span aria-hidden="true"> · </span>
       <a href={resolveAssetPath('about')} target="_blank" rel="noopener" className={`rounded text-tide-ice underline hover:text-white ${FOCUS_RING}`}>
         More about Dvalin OS

@@ -10,6 +10,11 @@ import { getReply } from '@/features/messages/durin';
 import type { EmulatorStatus } from '@/features/emulator/types';
 import { EmulatorManager } from '@/features/emulator/EmulatorManager';
 import { AboutApp } from '@/components/applications/AboutApp';
+import { EraseMemoryApp } from '@/components/applications/EraseMemoryApp';
+import { LicensesApp } from '@/components/applications/LicensesApp';
+import { ShutDownApp } from '@/components/applications/ShutDownApp';
+import { SystemInfoApp } from '@/components/applications/SystemInfoApp';
+import { OffScreen } from '@/components/retro/OffScreen';
 import { BrowserApp } from '@/components/applications/BrowserApp';
 import { CalculatorApp } from '@/components/applications/CalculatorApp';
 import { ClaudeApp } from '@/components/applications/ClaudeApp';
@@ -48,6 +53,12 @@ const SCREENS: Record<string, React.ReactElement> = {
   dock: <RetroDock />,
   'menu bar': <TopMenuBar />,
   About: <AboutApp />,
+  'System Info': <SystemInfoApp />,
+  Licenses: <LicensesApp />,
+  'Erase Memory': <EraseMemoryApp />,
+  'Shut Down': <ShutDownApp onShutDown={() => undefined} />,
+  'shutting down': <OffScreen isOff={false} onTurnOn={() => undefined} />,
+  off: <OffScreen isOff onTurnOn={() => undefined} />,
   Browser: <BrowserApp />,
   Calculator: <CalculatorApp />,
   Claude: <ClaudeApp />,

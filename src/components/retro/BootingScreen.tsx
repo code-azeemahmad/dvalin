@@ -98,7 +98,7 @@ export const BootingScreen: React.FC<BootingScreenProps> = ({ onComplete }) => {
               e.stopPropagation();
               void toggleFullscreen();
             }}
-            className="px-6 py-2.5 bg-accent text-ink text-xs font-bold rounded-lg border-2 border-black hover:brightness-110 active:translate-y-[3px] active:shadow-none shadow-[0_3px_0_#000] cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tide-glow"
+            className="px-6 py-2.5 bg-accent text-ink text-xs font-bold rounded-lg border-2 border-black hover:brightness-90 active:translate-y-[3px] active:shadow-none shadow-[0_3px_0_#000] cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tide-glow"
           >
             {isFullscreen ? 'Leave fullscreen' : 'Enter fullscreen'}
           </button>
