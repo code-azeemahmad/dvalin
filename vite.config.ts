@@ -2,12 +2,13 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { communityPlugin } from './server/community/communityPlugin';
 import { webProxyPlugin } from './server/webProxy';
 
 // https://vitejs.dev/config/
 export default defineConfig({
   base: './',
-  plugins: [react(), webProxyPlugin()],
+  plugins: [react(), webProxyPlugin(), communityPlugin()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

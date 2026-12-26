@@ -205,6 +205,7 @@ These apps, like File Explorer, belong to the host page. They show built-in cont
 
 - **Text Editor ([TextEditorApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/TextEditorApp.tsx)):** Documents are saved in this browser (`localStorage`) while you type, not in the Linux guest. Document list with rename, delete and undo; find and replace; line wrap; text size; paper and night looks; opening and downloading text files.
 - **Calculator ([CalculatorApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/CalculatorApp.tsx)):** Arithmetic calculator with tape history.
+- **Community ([CommunityApp.tsx](src/components/applications/CommunityApp.tsx)):** A guestbook shared by all visitors, with one editable comment per browser, next to a message from the creator.
 - **Messages ([MessagesApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/MessagesApp.tsx)):** System communications and notifications log.
 - **Trash ([TrashApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/TrashApp.tsx)):** Recycle bin and archive management.
 - **About WebOS ([AboutApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/AboutApp.tsx)):** System specs, emulation parameters, and open-source license details.
@@ -323,7 +324,7 @@ node tests/boot/test-phase7-experiments.mjs
 
 ## Production Deployment
 
-WebOS compiles to a pure static frontend located in the `dist/` directory. Run `npm run guest:fetch` before `npm run build`, otherwise the site has no Linux image. The included Vercel, Netlify and Docker configurations already do this; on other hosts, use `npm run guest:fetch && npm run build` as the build command.
+WebOS compiles to a static frontend located in the `dist/` directory. Only the Community guestbook needs a server: the function in `api/comments.ts` and a Neon Postgres database, set up through the environment variables `DATABASE_URL` and `COMMUNITY_HASH_KEY` and `vercel env run -- node scripts/migrate-community.mjs`. Without them, Community shows its built-in comments and everything else works. Run `npm run guest:fetch` before `npm run build`, otherwise the site has no Linux image. The included Vercel, Netlify and Docker configurations already do this; on other hosts, use `npm run guest:fetch && npm run build` as the build command.
 
 ### Mandatory Cross-Origin Isolation Headers
 

@@ -159,6 +159,16 @@ export const APP_REGISTRY: Record<string, AppDefinition> = {
     defaultSize: { width: 620, height: 420 },
     isSingleton: false,
   },
+  'community': {
+    id: 'community',
+    title: 'Community',
+    iconName: 'BookHeart',
+    category: 'tools',
+    target: 'host',
+    description: 'A guestbook for visitors, and a message from the creator.',
+    defaultSize: { width: 900, height: 520 },
+    isSingleton: true,
+  },
   'claude': {
     id: 'claude',
     title: 'Claude',

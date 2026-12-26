@@ -56,14 +56,6 @@ const ArchiveIcon: React.FC = () => (
   </svg>
 );
 
-const CommunityIcon: React.FC = () => (
-  <svg viewBox="0 0 48 48" className="h-10 w-10" fill="none">
-    <rect x="8" y="10" width="32" height="28" rx="2" fill="#fff" stroke="#c53030" strokeWidth="2" />
-    <path d="M16 18 C14 15, 12 17, 14 20 L20 26 L26 20 C28 17, 26 15, 24 18 Z" fill="#e53e3e" />
-    <polygon points="34,16 36,20 40,21 37,24 38,28 34,26 30,28 31,24 28,21 32,20" fill="#ecc94b" />
-  </svg>
-);
-
 const SocialsIcon: React.FC = () => (
   <span className="grid h-9 w-9 grid-cols-2 gap-0.5 text-[7px] font-bold text-white">
     <span className="flex items-center justify-center rounded bg-black">X</span>
@@ -102,7 +94,7 @@ export const RetroDesktopIcons: React.FC = () => {
         <div className="flex flex-col gap-4">
           <DesktopIcon label="Control Panel" onOpen={() => openWindow('control-panel')}><PixelIcon name="sliders" className="h-9 w-9" /></DesktopIcon>
           <DesktopIcon label="My Socials" onOpen={() => setIsSocialsOpen(true)}><SocialsIcon /></DesktopIcon>
-          <DesktopIcon label="Community" onOpen={() => openWindow('about')}><CommunityIcon /></DesktopIcon>
+          <DesktopIcon label="Community" onOpen={() => openWindow('community')}><PixelIcon name="guestbook" className="h-9 w-9" /></DesktopIcon>
           <DesktopIcon label="Claude" onOpen={() => openWindow('claude')}><PixelIcon name="crab" className="h-9 w-9" /></DesktopIcon>
         </div>
       </div>

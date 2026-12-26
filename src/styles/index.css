@@ -277,3 +277,50 @@ body {
     display: none;
   }
 }
+
+/* Community: side by side, or one above the other when its window is narrow */
+.community {
+  container-type: inline-size;
+}
+
+.community-guestbook {
+  border-right-width: 3px;
+}
+
+@container (max-width: 640px) {
+  .community-sides {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .community-sides > section {
+    flex: none;
+  }
+
+  .community-guestbook {
+    height: 75%;
+    min-height: 320px;
+    border-right-width: 0;
+    border-bottom-width: 3px;
+  }
+}
+
+.community-progress {
+  background: repeating-linear-gradient(90deg, #fff 0 12px, #c9c9c9 12px 24px);
+}
+
+.community-progress-bar {
+  animation: community-progress 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes community-progress {
+  to {
+    transform: translateX(300%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .community-progress-bar {
+    animation: none;
+  }
+}

@@ -23,6 +23,7 @@ import { TrashApp } from '@/components/applications/TrashApp';
 import { AboutApp } from '@/components/applications/AboutApp';
 import { MusicPlayerApp } from '@/components/applications/MusicPlayerApp';
 import { ClaudeApp } from '@/components/applications/ClaudeApp';
+import { CommunityApp } from '@/components/applications/CommunityApp';
 import { ExperimentsApp } from '@/features/experiments/components/ExperimentsApp';
 import { LinuxDesktopApp } from '@/components/applications/LinuxDesktopApp';
 import { resolveAssetPath } from '@/utils/assetPath';
@@ -78,6 +79,8 @@ const DesktopContent: React.FC = () => {
         return <MusicPlayerApp document={document} />;
       case 'claude':
         return <ClaudeApp />;
+      case 'community':
+        return <CommunityApp />;
       case 'os-lab':
         return <ExperimentsApp />;
       case 'linux-desktop':

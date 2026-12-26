@@ -35,6 +35,7 @@ WHAT YOU CAN DO
   result to use it again.
 - Claude: type a word and a small crab builds it. Click the star to
   let him out.
+- Community: read what other visitors wrote and leave a comment.
 - Messages: ask Durin how something works.
 - Terminal: type commands. Try these first:
       ls /      list the main folders
