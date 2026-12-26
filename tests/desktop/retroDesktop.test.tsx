@@ -134,8 +134,8 @@ describe('Retro Desktop Redesign Components', () => {
 
     const buttons = container.querySelectorAll('button');
     expect(buttons.length).toBe(7);
-    // Six unread messages
-    expect(container.querySelector('button[aria-label="Messages"]')?.textContent).toContain('6');
+    // Two unread conversations
+    expect(container.querySelector('button[aria-label="Messages"]')?.textContent).toContain('2 unread');
 
     // Text Editor button exists
     const textEditorBtn = Array.from(buttons).find((b) => b.getAttribute('aria-label') === 'Text Editor');
@@ -207,6 +207,7 @@ describe('Retro Desktop Redesign Components', () => {
     const container = document.createElement('div');
     const root = createRoot(container);
     act(() => root.render(<MessagesApp />));
+    act(() => Array.from(container.querySelectorAll('button')).find((el) => el.textContent?.includes('Durin'))!.click());
     expect(container.textContent).toContain('Welcome to Dvalin OS');
 
     const input = container.querySelector('input')!;
@@ -215,9 +216,9 @@ describe('Retro Desktop Redesign Components', () => {
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
     act(() => { container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
-    expect(container.textContent).toContain('Durin is writing');
+    expect(container.textContent).toContain('Durin is typing');
     act(() => { vi.runAllTimers(); });
-    expect(container.querySelector('li:last-child')?.textContent).toMatch(/Text Editor|Trash/);
+    expect(container.querySelector('[role="log"] section:last-child')?.textContent).toMatch(/Text Editor|Trash/);
     act(() => root.unmount());
     vi.useRealTimers();
   });
