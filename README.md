@@ -323,7 +323,7 @@ node tests/boot/test-phase7-experiments.mjs
 
 ## Production Deployment
 
-WebOS compiles to a pure static frontend located in the `dist/` directory. Run `npm run guest:fetch` before `npm run build`, otherwise the site has no Linux image. The included GitHub Pages, Netlify and Docker configurations already do this; on other hosts, use `npm run guest:fetch && npm run build` as the build command.
+WebOS compiles to a pure static frontend located in the `dist/` directory. Run `npm run guest:fetch` before `npm run build`, otherwise the site has no Linux image. The included Vercel, Netlify and Docker configurations already do this; on other hosts, use `npm run guest:fetch && npm run build` as the build command.
 
 ### Mandatory Cross-Origin Isolation Headers
 
@@ -336,6 +336,7 @@ Cross-Origin-Embedder-Policy: credentialless
 
 Pre-configured deployment manifests are included in the repository:
 
+- **Vercel (used for the public site):** Configured via [`vercel.json`](vercel.json). Run `vercel deploy --prod` to publish.
 - **Cloudflare Pages:** Configured via [`public/_headers`](file:///home/ubuntu/projects/webos/public/_headers).
 - **Netlify:** Configured via [`netlify.toml`](file:///home/ubuntu/projects/webos/netlify.toml).
 - **Docker / Nginx:** Production-ready container using [`Dockerfile`](file:///home/ubuntu/projects/webos/Dockerfile) and [`nginx.conf`](file:///home/ubuntu/projects/webos/nginx.conf):
