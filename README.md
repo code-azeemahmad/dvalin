@@ -207,6 +207,7 @@ These apps, like File Explorer, belong to the host page. They show built-in cont
 - **Calculator ([CalculatorApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/CalculatorApp.tsx)):** Arithmetic calculator with tape history.
 - **Community ([CommunityApp.tsx](src/components/applications/CommunityApp.tsx)):** A guestbook shared by all visitors, with one editable comment per browser, next to a message from the creator.
 - **Messages ([MessagesApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/MessagesApp.tsx)):** Six seeded conversations: Durin, the guide to the OS, and five invented people with pixel portraits. Search, unread marks and a dock badge, suggested replies that continue each story, and free typing with prepared answers. Kept in this browser (`localStorage`); nothing is sent anywhere.
+- **Dvalin's Mine ([MineApp.tsx](src/components/applications/MineApp.tsx)):** A digging game drawn on a canvas. Dig for gems, and climb out before the lantern dies. It runs in the host page, not in the Linux guest. The best haul is kept in this browser (`localStorage`).
 - **Trash ([TrashApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/TrashApp.tsx)):** Recycle bin and archive management.
 - **About WebOS ([AboutApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/AboutApp.tsx)):** System specs, emulation parameters, and open-source license details.
 

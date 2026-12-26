@@ -24,6 +24,7 @@ import { AboutApp } from '@/components/applications/AboutApp';
 import { MusicPlayerApp } from '@/components/applications/MusicPlayerApp';
 import { ClaudeApp } from '@/components/applications/ClaudeApp';
 import { CommunityApp } from '@/components/applications/CommunityApp';
+import { MineApp } from '@/components/applications/MineApp';
 import { ExperimentsApp } from '@/features/experiments/components/ExperimentsApp';
 import { LinuxDesktopApp } from '@/components/applications/LinuxDesktopApp';
 import { resolveAssetPath } from '@/utils/assetPath';
@@ -53,7 +54,7 @@ const DesktopContent: React.FC = () => {
     void bootWithSnapshotFastResume();
   }, [bootWithSnapshotFastResume]);
 
-  const renderAppContent = ({ appId, document, isMinimized }: WindowState) => {
+  const renderAppContent = ({ appId, document, isMinimized, isFocused }: WindowState) => {
     switch (appId) {
       case 'terminal':
         return <TerminalApp />;
@@ -81,6 +82,8 @@ const DesktopContent: React.FC = () => {
         return <ClaudeApp />;
       case 'community':
         return <CommunityApp />;
+      case 'mine':
+        return <MineApp isActive={isFocused && !isMinimized} />;
       case 'os-lab':
         return <ExperimentsApp />;
       case 'linux-desktop':

@@ -17,6 +17,7 @@ import { CommunityApp } from '@/components/applications/CommunityApp';
 import { ControlPanelApp } from '@/components/applications/ControlPanelApp';
 import { FileExplorerApp } from '@/components/applications/FileExplorerApp';
 import { MessagesApp } from '@/components/applications/MessagesApp';
+import { MineApp } from '@/components/applications/MineApp';
 import { MusicPlayerApp } from '@/components/applications/MusicPlayerApp';
 import { TerminalApp } from '@/components/applications/TerminalApp';
 import { TextEditorApp } from '@/components/applications/TextEditorApp';
@@ -54,6 +55,7 @@ const SCREENS: Record<string, React.ReactElement> = {
   'Control Panel': <ControlPanelApp />,
   'File Explorer': <FileExplorerApp />,
   Messages: <MessagesApp />,
+  "Dvalin's Mine": <MineApp isActive />,
   'Music Player': <MusicPlayerApp />,
   'Text Editor': <TextEditorApp />,
   Trash: <TrashApp />,
