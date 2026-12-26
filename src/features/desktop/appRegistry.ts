@@ -135,8 +135,8 @@ export const APP_REGISTRY: Record<string, AppDefinition> = {
     iconName: 'MessageSquare',
     category: 'tools',
     target: 'host',
-    description: 'Talk to Durin, your guide to Dvalin OS.',
-    defaultSize: { width: 680, height: 480 },
+    description: 'Write with friends, and with Durin, your guide to Dvalin OS.',
+    defaultSize: { width: 440, height: 600 },
     isSingleton: true,
   },
   'browser': {

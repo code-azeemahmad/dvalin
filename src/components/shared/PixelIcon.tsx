@@ -1,4 +1,5 @@
 import React from 'react';
+import { PixelArt } from './PixelArt';
 
 const COLORS: Record<string, string> = {
   k: '#15202b',
@@ -40,9 +41,5 @@ export type PixelIconName = keyof typeof ICONS;
 
 /** Drawn like the dock's icons: black outlines on a porcelain tile. */
 export const PixelIcon: React.FC<{ name: PixelIconName; className?: string }> = ({ name, className }) => (
-  <svg viewBox={`0 0 ${ICONS[name].length} ${ICONS[name].length}`} shapeRendering="crispEdges" aria-hidden="true" className={className}>
-    {ICONS[name].flatMap((row, y) =>
-      Array.from(row, (pixel, x) => (COLORS[pixel] ? <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={COLORS[pixel]} /> : null))
-    )}
-  </svg>
+  <PixelArt colors={COLORS} rows={ICONS[name]} className={className} />
 );

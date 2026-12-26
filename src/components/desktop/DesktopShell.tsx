@@ -53,7 +53,7 @@ const DesktopContent: React.FC = () => {
     void bootWithSnapshotFastResume();
   }, [bootWithSnapshotFastResume]);
 
-  const renderAppContent = ({ appId, document }: WindowState) => {
+  const renderAppContent = ({ appId, document, isMinimized }: WindowState) => {
     switch (appId) {
       case 'terminal':
         return <TerminalApp />;
@@ -67,7 +67,7 @@ const DesktopContent: React.FC = () => {
       case 'settings':
         return <ControlPanelApp />;
       case 'messages':
-        return <MessagesApp />;
+        return <MessagesApp isShown={!isMinimized} />;
       case 'browser':
         return <BrowserApp />;
       case 'trash':

@@ -324,3 +324,49 @@ body {
     animation: none;
   }
 }
+
+/* Messages: the last bubble of a group has a tail, an outlined corner below its edge */
+.bubble-tail {
+  position: relative;
+  margin-bottom: 8px;
+}
+
+.bubble-tail::after {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  left: 12px;
+  width: 11px;
+  height: 11px;
+  border: solid #000;
+  border-width: 0 2px 2px 0;
+  background: inherit;
+  transform: rotate(45deg);
+}
+
+.bubble-tail-right::after {
+  left: auto;
+  right: 12px;
+}
+
+.typing-dot {
+  animation: typing-dot 1.2s ease-in-out infinite;
+}
+
+@keyframes typing-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+  }
+
+  30% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing-dot {
+    animation: none;
+  }
+}

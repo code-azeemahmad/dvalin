@@ -1,5 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useSyncExternalStore } from 'react';
 import { useWindowManager } from '@/features/desktop/WindowContext';
+import { getMessageStore } from '@/features/messages/messageStore';
 import { PixelIcon, PixelIconName } from '@/components/shared/PixelIcon';
 
 interface DockItem {
@@ -159,9 +160,6 @@ const RUNNING_ICONS: Record<string, PixelIconName> = {
   community: 'guestbook',
 };
 
-/** Durin's welcome messages, until Messages has been opened. */
-const UNREAD_MESSAGES = 6;
-
 export const RetroDock: React.FC = () => {
   const { openWindow, minimizeWindow, activeWindowId, windows } = useWindowManager();
   const [hoveredApp, setHoveredApp] = useState<string | null>(null);
@@ -170,7 +168,8 @@ export const RetroDock: React.FC = () => {
 
   const isCovered = windows.some(({ isOpen, isMinimized, isMaximized }) => isOpen && !isMinimized && isMaximized);
   const isHidden = isCovered && !isRevealed;
-  const hasReadMessages = windows.some(({ appId }) => appId === 'messages');
+  const messageStore = getMessageStore();
+  const { unreadCount } = useSyncExternalStore(messageStore.subscribe, messageStore.getSnapshot);
 
   const running: DockItem[] = windows
     .filter(({ appId, isOpen }) => isOpen && RUNNING_ICONS[appId])
@@ -201,6 +200,7 @@ export const RetroDock: React.FC = () => {
       onFocus={() => setHoveredApp(id)}
       onBlur={() => setHoveredApp(null)}
       aria-label={name}
+      aria-describedby={id === 'messages' && unreadCount > 0 ? 'dock-unread' : undefined}
       className="group relative z-10 flex cursor-pointer flex-col items-center rounded-xl transition-transform duration-200 ease-out hover:z-30 hover:-translate-y-2 hover:scale-[1.18] focus:outline-none focus-visible:ring-2 focus-visible:ring-tide-glow active:scale-95 motion-reduce:transition-none"
     >
       <div
@@ -214,9 +214,10 @@ export const RetroDock: React.FC = () => {
       </div>
       <div className="relative">
         {renderIcon()}
-        {id === 'messages' && !hasReadMessages && (
-          <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-[#c62828] font-mono text-[10px] font-bold leading-none text-white">
-            {UNREAD_MESSAGES}
+        {id === 'messages' && unreadCount > 0 && (
+          <span id="dock-unread" className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-[#c62828] font-mono text-[10px] font-bold leading-none text-white">
+            {unreadCount}
+            <span className="sr-only"> unread</span>
           </span>
         )}
       </div>

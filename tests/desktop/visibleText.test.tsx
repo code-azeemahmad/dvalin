@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_REGISTRY } from '@/features/desktop/appRegistry';
 import { WindowProvider } from '@/features/desktop/WindowContext';
 import { DEFAULT_DOCUMENTS } from '@/features/editor/defaultDocuments';
-import { getReply, WELCOME_MESSAGES } from '@/features/messages/durin';
+import { CONVERSATIONS } from '@/features/messages/conversations';
+import { getReply } from '@/features/messages/durin';
 import type { EmulatorStatus } from '@/features/emulator/types';
 import { EmulatorManager } from '@/features/emulator/EmulatorManager';
 import { AboutApp } from '@/components/applications/AboutApp';
@@ -118,7 +119,14 @@ describe('visible text names no technology', () => {
     const apps = Object.values(APP_REGISTRY).filter(({ isHidden }) => !isHidden);
     const texts = [
       ...DEFAULT_DOCUMENTS.flatMap(({ title, content }) => [title, content]),
-      ...WELCOME_MESSAGES,
+      ...CONVERSATIONS.flatMap(({ name, address, messages, rounds, answer }) => [
+        name,
+        address,
+        ...messages.map(({ text }) => text),
+        ...rounds.flat().flatMap(({ text, answers }) => [text, ...answers]),
+        ...['hello', 'thanks', 'why?'].map((text) => answer(text, 0)),
+        ...[0, 1, 2].map((earlier) => answer('something', earlier)),
+      ]),
       getReply('how does the terminal work'),
       getReply('something else'),
       ...apps.flatMap(({ title, description }) => [title, description]),
