@@ -26,6 +26,11 @@ export function fitToArea(position: WindowPosition, size: WindowSize, area: Wind
   };
 }
 
+/** Keeps the title bar of a moved window within reach. */
+export function clampPosition({ x, y }: WindowPosition, area: WindowSize): WindowPosition {
+  return { x: Math.max(-200, Math.min(x, area.width - 100)), y: Math.max(0, Math.min(y, area.height - 40)) };
+}
+
 const STAGGER = 26;
 const STAGGER_STEPS = 5;
 

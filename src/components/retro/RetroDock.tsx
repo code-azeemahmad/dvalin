@@ -14,7 +14,7 @@ const DOCK_ITEMS: readonly DockItem[] = [
     id: 'file-explorer',
     name: 'File Explorer',
     renderIcon: () => (
-      <div className="w-12 h-12 rounded-xl bg-porcelain border border-black/40 shadow-md flex items-center justify-center transition-shadow group-hover:shadow-2xl">
+      <div className="w-12 h-12 rounded-xl bg-porcelain border border-black/40 shadow-md flex items-center justify-center">
         <svg viewBox="0 0 36 36" className="w-9 h-9" fill="none">
           {/* Monitor housing */}
           <rect x="5" y="4" width="26" height="22" rx="3" fill="#e2e8f0" stroke="#1a202c" strokeWidth="1.8" />
@@ -37,7 +37,7 @@ const DOCK_ITEMS: readonly DockItem[] = [
     id: 'browser',
     name: 'Browser',
     renderIcon: () => (
-      <div className="w-12 h-12 rounded-xl bg-porcelain border border-black/40 shadow-md flex items-center justify-center transition-shadow group-hover:shadow-2xl">
+      <div className="w-12 h-12 rounded-xl bg-porcelain border border-black/40 shadow-md flex items-center justify-center">
         <svg viewBox="0 0 36 36" className="w-9 h-9" fill="none">
           {/* Globe */}
           <circle cx="18" cy="18" r="13" fill="#22c55e" stroke="#14532d" strokeWidth="1.8" />
@@ -57,7 +57,7 @@ const DOCK_ITEMS: readonly DockItem[] = [
     id: 'text-editor',
     name: 'Text Editor',
     renderIcon: () => (
-      <div className="w-12 h-12 rounded-xl bg-porcelain border border-black/40 shadow-md flex items-center justify-center transition-shadow group-hover:shadow-2xl">
+      <div className="w-12 h-12 rounded-xl bg-porcelain border border-black/40 shadow-md flex items-center justify-center">
         <svg viewBox="0 0 36 36" className="w-8.5 h-8.5" fill="none">
           {/* Notepad sheet with corner fold */}
           <path
@@ -80,7 +80,7 @@ const DOCK_ITEMS: readonly DockItem[] = [
     id: 'music',
     name: 'Music',
     renderIcon: () => (
-      <div className="w-12 h-12 rounded-xl bg-[#22262d] border border-black/50 shadow-md flex items-center justify-center transition-shadow group-hover:shadow-2xl">
+      <div className="w-12 h-12 rounded-xl bg-[#22262d] border border-black/50 shadow-md flex items-center justify-center">
         <svg viewBox="0 0 36 36" className="w-9 h-9" fill="none">
           {/* Eighth notes matching dock reference */}
           <path
@@ -97,7 +97,7 @@ const DOCK_ITEMS: readonly DockItem[] = [
     id: 'messages',
     name: 'Messages',
     renderIcon: () => (
-      <div className="w-12 h-12 rounded-xl bg-[#0066ff] border border-blue-900/50 shadow-md flex items-center justify-center relative transition-shadow group-hover:shadow-2xl">
+      <div className="w-12 h-12 rounded-xl bg-[#0066ff] border border-blue-900/50 shadow-md flex items-center justify-center relative">
         <svg viewBox="0 0 36 36" className="w-8.5 h-8.5" fill="none">
           {/* White speech bubble */}
           <path
@@ -114,7 +114,7 @@ const DOCK_ITEMS: readonly DockItem[] = [
     id: 'terminal',
     name: 'Terminal',
     renderIcon: () => (
-      <div className="w-12 h-12 rounded-xl bg-[#1f242c] border border-black/60 shadow-md flex items-center justify-center transition-shadow group-hover:shadow-2xl">
+      <div className="w-12 h-12 rounded-xl bg-[#1f242c] border border-black/60 shadow-md flex items-center justify-center">
         <svg viewBox="0 0 36 36" className="w-9 h-9" fill="none">
           {/* Pixel Green > */}
           <path
@@ -134,7 +134,7 @@ const DOCK_ITEMS: readonly DockItem[] = [
     id: 'trash',
     name: 'Trash',
     renderIcon: () => (
-      <div className="w-12 h-12 rounded-xl bg-porcelain border border-black/40 shadow-md flex items-center justify-center transition-shadow group-hover:shadow-2xl">
+      <div className="w-12 h-12 rounded-xl bg-porcelain border border-black/40 shadow-md flex items-center justify-center">
         <svg viewBox="0 0 36 36" className="w-9 h-9" fill="none">
           {/* Trash Lid */}
           <ellipse cx="18" cy="9.5" rx="10" ry="2.2" fill="#93c5fd" stroke="#1e3a8a" strokeWidth="1.4" />
@@ -258,7 +258,7 @@ export const RetroDock: React.FC = () => {
           isHidden ? 'pointer-events-none translate-y-[130%]' : ''
         }`}
       >
-        <div className="flex items-end gap-3 rounded-2xl border border-tide-glow/30 bg-tide-deep/70 px-4 pb-1.5 pt-2.5 shadow-2xl shadow-black/50 backdrop-blur-xl">
+        <div className="flex items-end gap-3 rounded-2xl border border-tide-glow/30 bg-tide-deep/90 px-4 pb-1.5 pt-2.5 shadow-2xl shadow-black/50">
           {DOCK_ITEMS.map(renderItem)}
           {running.length > 0 && <span className="mb-4 h-10 w-px self-center bg-tide-glow/40" aria-hidden="true" />}
           {running.map(renderItem)}
