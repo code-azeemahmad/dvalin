@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { CommentDraft } from '@/features/community/types';
 import { useGuestbook } from '@/features/community/useGuestbook';
+import { playSound } from '@/features/sound/systemSounds';
 import { Notice, NoticeContent } from '@/components/shared/Notice';
 import { CommentList } from './community/CommentList';
 import { CreatorMessage } from './community/CreatorMessage';
@@ -35,8 +36,14 @@ export const CommunityApp: React.FC = () => {
               draft={draft ?? posted}
               onDraft={setDraft}
               onBack={() => setIsWriting(false)}
-              onPosted={() => finish(mine ? 'Message saved! ✨' : 'Message posted! ✨')}
-              onDeleted={() => finish('Your comment was deleted.')}
+              onPosted={() => {
+                playSound('posted');
+                finish(mine ? 'Message saved! ✨' : 'Message posted! ✨');
+              }}
+              onDeleted={() => {
+                playSound('throwAway');
+                finish('Your comment was deleted.');
+              }}
             />
           ) : (
             <CommentList guestbook={guestbook} onWrite={() => setIsWriting(true)} />

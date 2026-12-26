@@ -9,7 +9,7 @@ const nonceOf = (line: string): string => /___START_(\w+?)___/.exec(line)?.[1] ?
 describe('GuestSerialPort', () => {
   it('delivers guest bytes unchanged, in batches, and keeps a backlog', async () => {
     const device = new FakeSerialDevice();
-    const port = new GuestSerialPort(0, 'tc@box:');
+    const port = new GuestSerialPort(0, 'durin@dvalin:');
     const received: string[] = [];
     port.attach(device);
     port.onData((data) => received.push(text(data)));
@@ -23,15 +23,15 @@ describe('GuestSerialPort', () => {
 
   it('becomes ready when the real prompt arrives, even split across batches', async () => {
     const device = new FakeSerialDevice();
-    const port = new GuestSerialPort(0, 'tc@box:');
+    const port = new GuestSerialPort(0, 'durin@dvalin:');
     const onReady = vi.fn();
     port.onReadyChange(onReady);
     port.attach(device);
 
-    device.emit(0, 'boot tc@');
+    device.emit(0, 'boot durin@');
     await Promise.resolve();
     expect(port.getIsReady()).toBe(false);
-    device.emit(0, 'box:~$ ');
+    device.emit(0, 'dvalin:~$ ');
     await Promise.resolve();
     expect(port.getIsReady()).toBe(true);
 

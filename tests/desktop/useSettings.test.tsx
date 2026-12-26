@@ -28,18 +28,22 @@ describe('useSettings', () => {
   beforeEach(() => window.localStorage.clear());
   afterEach(() => act(() => root.unmount()));
 
-  it('starts with the Dragon Tide theme at 100%', () => {
+  it('starts with the Dragon Tide wallpaper at 100%', () => {
     open();
-    expect(hook.settings).toMatchObject({ theme: 'dragon-tide', wallpaper: DRAGON, displayScale: 1 });
+    expect(hook.settings).toMatchObject({ wallpaper: DRAGON, displayScale: 1 });
   });
 
-  it('changes the wallpaper along with the theme, and keeps both', () => {
+  it('keeps a chosen wallpaper', () => {
     open();
-    act(() => hook.setTheme('deepwood'));
-    expect(hook.settings).toMatchObject({ theme: 'deepwood', wallpaper: '/wallpapers/themes/deepwood.svg' });
     act(() => hook.setWallpaper('/wallpapers/makima.webp'));
-    expect(hook.settings).toMatchObject({ theme: 'deepwood', wallpaper: '/wallpapers/makima.webp' });
-    expect(readStored()).toMatchObject({ theme: 'deepwood', wallpaper: '/wallpapers/makima.webp' });
+    expect(hook.settings.wallpaper).toBe('/wallpapers/makima.webp');
+    expect(readStored()).toMatchObject({ wallpaper: '/wallpapers/makima.webp' });
+  });
+
+  it('forgets a theme chosen in an earlier version, but keeps its wallpaper', () => {
+    open({ theme: 'deepwood', wallpaper: '/wallpapers/themes/deepwood.svg' });
+    expect(hook.settings.wallpaper).toBe('/wallpapers/themes/deepwood.svg');
+    expect(hook.settings).not.toHaveProperty('theme');
   });
 
   it.each([
@@ -52,23 +56,23 @@ describe('useSettings', () => {
     expect(hook.settings.displayScale).toBe(expected);
   });
 
-  it.each(['slate-mesh', 'deep-cosmos', 'cyber-terminal', 'aurora-borealis', '', 5])('replaces the old theme background %s', (wallpaper) => {
+  it.each(['slate-mesh', 'deep-cosmos', 'cyber-terminal', 'aurora-borealis', '', 5])('replaces the old background %s', (wallpaper) => {
     open({ theme: 'midnight', wallpaper });
-    expect(hook.settings).toMatchObject({ theme: 'dragon-tide', wallpaper: DRAGON });
+    expect(hook.settings).toMatchObject({ wallpaper: DRAGON });
   });
 
   it('keeps a wallpaper that was chosen before themes existed', () => {
     open({ theme: 'dark', wallpaper: '/wallpapers/makima.webp', volume: 30 });
-    expect(hook.settings).toMatchObject({ theme: 'dragon-tide', wallpaper: '/wallpapers/makima.webp', volume: 30 });
+    expect(hook.settings).toMatchObject({ wallpaper: '/wallpapers/makima.webp', volume: 30 });
   });
 
   it('goes back to the defaults', () => {
     open();
     act(() => {
-      hook.setTheme('mithril');
+      hook.setWallpaper('/wallpapers/makima.webp');
       hook.setDisplayScale(1.1);
       hook.resetSettings();
     });
-    expect(hook.settings).toMatchObject({ theme: 'dragon-tide', wallpaper: DRAGON, displayScale: 1 });
+    expect(hook.settings).toMatchObject({ wallpaper: DRAGON, displayScale: 1 });
   });
 });

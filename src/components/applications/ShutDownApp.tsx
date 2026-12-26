@@ -14,7 +14,7 @@ export const ShutDownApp: React.FC<{ onShutDown: () => void }> = ({ onShutDown }
   return (
     <Confirmation appId="shut-down" question="Shut down Dvalin OS?" action="Shut Down" onConfirm={shutDown} error={error}>
       <p>This closes every window and ends everything in the Terminal.</p>
-      <p>Your documents, theme and saved sessions stay.</p>
+      <p>Your documents, wallpaper and saved sessions stay.</p>
     </Confirmation>
   );
 };

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useWindowManager } from '@/features/desktop/WindowContext';
+import { playSound } from '@/features/sound/systemSounds';
 import { DANGER_BUTTON, PLAIN_BUTTON } from './styles';
 
 interface ConfirmationProps {
@@ -19,7 +20,9 @@ export const Confirmation: React.FC<ConfirmationProps> = ({ appId, question, act
   const { windows, closeWindow } = useWindowManager();
   const cancel = (): void => {
     const own = windows.find((win) => win.appId === appId && win.isOpen);
-    if (own) closeWindow(own.id);
+    if (!own) return;
+    playSound('close');
+    closeWindow(own.id);
   };
 
   return (

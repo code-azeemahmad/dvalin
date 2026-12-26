@@ -1,10 +1,10 @@
-import React, { useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { WindowProvider, useWindowManager } from '@/features/desktop/WindowContext';
 import { useSettings } from '@/features/settings/useSettings';
 import { WindowState } from '@/features/desktop/types';
-import { getTheme, getThemeVariables } from '@/features/desktop/themes';
 import { EmulatorManager } from '@/features/emulator/EmulatorManager';
 import { useEmulator } from '@/features/emulator/useEmulator';
+import { playSound } from '@/features/sound/systemSounds';
 import { DesktopWindow } from './DesktopWindow';
 import { BootingScreen } from '@/components/retro/BootingScreen';
 import { UserSignInScreen } from '@/components/retro/UserSignInScreen';
@@ -89,26 +89,26 @@ AppContent.displayName = 'AppContent';
 const DesktopContent: React.FC<{ onTurnOn: () => void }> = ({ onTurnOn }) => {
   const { windows } = useWindowManager();
   const { settings } = useSettings();
-  const { displayScale, theme, wallpaper } = settings;
+  const { displayScale, wallpaper } = settings;
 
-  // On the root element, so the page behind the desktop and its scroll bars follow the theme too
-  useLayoutEffect(() => {
-    for (const [name, value] of Object.entries(getThemeVariables(getTheme(theme)))) {
-      document.documentElement.style.setProperty(name, String(value));
-    }
-  }, [theme]);
   const { bootWithSnapshotFastResume, gracefulShutdown } = useEmulator();
 
   // Screen state machine: booting -> signin -> desktop -> shutting-down -> off
   const [screenState, setScreenState] = useState<'booting' | 'signin' | 'desktop' | 'shutting-down' | 'off'>('booting');
 
   const shutDown = useCallback((): void => {
+    playSound('shutDown');
     setScreenState('shutting-down');
     // Before its first prompt the system cannot answer, so there is nothing to wait for
     void gracefulShutdown(EmulatorManager.getInstance().getIsShellReady() ? undefined : 0)
       .catch((error: unknown) => console.warn('The system did not shut down cleanly:', error))
       .finally(() => setScreenState('off'));
   }, [gracefulShutdown]);
+
+  const signIn = (): void => {
+    playSound('signIn');
+    setScreenState('desktop');
+  };
 
   // Started during the boot screen, so the Terminal is ready sooner
   // Only once: a VM the user shuts down later must stay off
@@ -132,7 +132,7 @@ const DesktopContent: React.FC<{ onTurnOn: () => void }> = ({ onTurnOn }) => {
       }}
     >
       {screenState === 'booting' && <BootingScreen onComplete={() => setScreenState('signin')} />}
-      {screenState === 'signin' && <UserSignInScreen onSignIn={() => setScreenState('desktop')} />}
+      {screenState === 'signin' && <UserSignInScreen onSignIn={signIn} />}
       {(screenState === 'shutting-down' || screenState === 'off') && <OffScreen isOff={screenState === 'off'} onTurnOn={onTurnOn} />}
       {screenState === 'desktop' && (
         <div
@@ -163,9 +163,13 @@ const DesktopContent: React.FC<{ onTurnOn: () => void }> = ({ onTurnOn }) => {
 export const DesktopShell: React.FC = () => {
   // Turning on starts again with no open windows
   const [startCount, setStartCount] = useState<number>(0);
+  const turnOn = (): void => {
+    playSound('turnOn');
+    setStartCount((count) => count + 1);
+  };
   return (
     <WindowProvider key={startCount}>
-      <DesktopContent onTurnOn={() => setStartCount((count) => count + 1)} />
+      <DesktopContent onTurnOn={turnOn} />
     </WindowProvider>
   );
 };

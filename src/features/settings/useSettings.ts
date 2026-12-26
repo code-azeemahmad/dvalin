@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { HostSettings } from '../desktop/types';
-import { DEFAULT_THEME_ID, getTheme, isThemeId, ThemeId } from '../desktop/themes';
+import { DEFAULT_WALLPAPER } from '../desktop/wallpapers';
 
 const STORAGE_KEY = 'webos_settings_v1';
 
@@ -9,12 +9,12 @@ export const DISPLAY_SCALES = [1, 1.1, 1.2] as const;
 const REMOVED_SCALE = 1.25;
 
 const DEFAULT_SETTINGS: HostSettings = {
-  wallpaper: getTheme(DEFAULT_THEME_ID).wallpaper,
+  wallpaper: DEFAULT_WALLPAPER,
   displayScale: 1,
-  theme: DEFAULT_THEME_ID,
   autoCaptureMouse: true,
   volume: 80,
   isMuted: false,
+  hasSystemSounds: true,
 };
 
 function getLocalStorage(): Storage | null {
@@ -33,15 +33,14 @@ function readScale({ displayScale, _customScaleSet }: Partial<Record<keyof HostS
   return displayScale === REMOVED_SCALE ? 1.2 : displayScale;
 }
 
-/** Accepts settings saved by earlier versions. */
-function upgradeSettings(stored: Partial<Record<keyof HostSettings, unknown>>): HostSettings {
-  const { theme, wallpaper } = stored;
+/** Accepts settings saved by earlier versions, which also had a theme. */
+function upgradeSettings({ theme: _theme, ...stored }: Partial<Record<keyof HostSettings | 'theme', unknown>>): HostSettings {
+  const { wallpaper } = stored;
   // The backgrounds of the old themes had names instead of addresses
   const isAddress = typeof wallpaper === 'string' && /[/.]/.test(wallpaper);
   return {
     ...DEFAULT_SETTINGS,
     ...(stored as Partial<HostSettings>),
-    theme: isThemeId(theme) ? theme : DEFAULT_THEME_ID,
     wallpaper: isAddress ? wallpaper : DEFAULT_SETTINGS.wallpaper,
     displayScale: readScale(stored),
   };
@@ -92,6 +91,12 @@ export function getDisplayScale(): number {
   return activeSettings.displayScale;
 }
 
+/** From 0 to 1, for the sounds of the OS itself. */
+export function getSystemLoudness(): number {
+  const { volume, isMuted, hasSystemSounds } = activeSettings;
+  return isMuted || !hasSystemSounds ? 0 : volume / 100;
+}
+
 export function useSettings() {
   const [settings, setSettings] = useState<HostSettings>(() => {
     // If localStorage was cleared (e.g. in test beforeEach)
@@ -126,10 +131,6 @@ export function useSettings() {
     notify({ ...activeSettings, displayScale: scale, _customScaleSet: true });
   }, []);
 
-  const setTheme = useCallback((theme: ThemeId) => {
-    notify({ ...activeSettings, theme, wallpaper: getTheme(theme).wallpaper });
-  }, []);
-
   const setAutoCaptureMouse = useCallback((autoCaptureMouse: boolean) => {
     notify({ ...activeSettings, autoCaptureMouse });
   }, []);
@@ -142,6 +143,10 @@ export function useSettings() {
     notify({ ...activeSettings, isMuted });
   }, []);
 
+  const setHasSystemSounds = useCallback((hasSystemSounds: boolean) => {
+    notify({ ...activeSettings, hasSystemSounds });
+  }, []);
+
   const resetSettings = useCallback(() => {
     notify(DEFAULT_SETTINGS);
   }, []);
@@ -150,10 +155,10 @@ export function useSettings() {
     settings,
     setWallpaper,
     setDisplayScale,
-    setTheme,
     setAutoCaptureMouse,
     setVolume,
     setIsMuted,
+    setHasSystemSounds,
     resetSettings,
   };
 }

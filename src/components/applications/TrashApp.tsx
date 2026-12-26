@@ -1,6 +1,7 @@
 import React, { useState, useSyncExternalStore } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { getDocumentStore } from '@/features/editor/documentStore';
+import { playSound } from '@/features/sound/systemSounds';
 import { Notice, NoticeContent } from '@/components/shared/Notice';
 import { PixelIcon } from '@/components/shared/PixelIcon';
 import { DANGER_BUTTON, PLAIN_BUTTON } from '@/components/shared/styles';
@@ -14,6 +15,7 @@ export const TrashApp: React.FC = () => {
 
   const restore = (id: string, title: string): void => {
     store.restoreFromTrash(id);
+    playSound('bringBack');
     setNotice({ text: `${title} is back in Documents` });
   };
 
@@ -28,6 +30,7 @@ export const TrashApp: React.FC = () => {
               type="button"
               onClick={() => {
                 store.emptyTrash();
+                playSound('emptyTrash');
                 setIsAsking(false);
               }}
               className={DANGER_BUTTON}
@@ -36,7 +39,10 @@ export const TrashApp: React.FC = () => {
             </button>
           </>
         ) : (
-          <button type="button" disabled={trash.length === 0} onClick={() => setIsAsking(true)} className={PLAIN_BUTTON}>Empty Trash</button>
+          <button type="button" disabled={trash.length === 0} onClick={() => {
+              playSound('ask');
+              setIsAsking(true);
+            }} className={PLAIN_BUTTON}>Empty Trash</button>
         )}
       </div>
 

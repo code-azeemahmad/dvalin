@@ -1,8 +1,7 @@
 import { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { getTheme } from '@/features/desktop/themes';
-import { useSettings } from '@/features/settings/useSettings';
+import { PALETTE } from '@/features/desktop/palette';
 import { FakeSerialDevice } from '../emulator/serial/FakeSerialDevice';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -13,10 +12,9 @@ class FakeTerminal {
   public readonly rows = 30;
   public readonly cols = 100;
   public drawn = '';
-  public options: { theme?: { background?: string } } = {};
   public isDisposed = false;
   public type: (data: string) => void = () => {};
-  constructor() {
+  constructor(public readonly options: { theme?: { background?: string } }) {
     FakeTerminal.last = this;
   }
   public loadAddon(): void {}
@@ -97,13 +95,13 @@ describe('TerminalApp', () => {
   it('draws exactly what the guest sends, including output from before it was opened', async () => {
     await emit(0, 'earlier\r\n');
     render();
-    await emit(0, 'tc@box:~$ ');
-    expect(FakeTerminal.last.drawn).toBe('earlier\r\ntc@box:~$ ');
+    await emit(0, 'durin@dvalin:~$ ');
+    expect(FakeTerminal.last.drawn).toBe('earlier\r\ndurin@dvalin:~$ ');
   });
 
   it('sends keys to the guest once, and prints nothing itself', async () => {
     render();
-    await emit(0, 'tc@box:~$ ');
+    await emit(0, 'durin@dvalin:~$ ');
     const before = FakeTerminal.last.drawn;
     FakeTerminal.last.type('uname -a\r');
     FakeTerminal.last.type('\x03');
@@ -144,17 +142,9 @@ describe('TerminalApp', () => {
     await act(() => manager.destroy());
   });
 
-  it('takes the colours of the theme, also when it changes', () => {
-    let setTheme: ReturnType<typeof useSettings>['setTheme'] = () => {};
-    const Probe = () => {
-      ({ setTheme } = useSettings());
-      return null;
-    };
-    act(() => root.render(<><Probe /><TerminalApp /></>));
-    expect(FakeTerminal.last.options.theme?.background).toBe(getTheme('dragon-tide').palette.abyss);
-    act(() => setTheme('ember-forge'));
-    expect(FakeTerminal.last.options.theme?.background).toBe(getTheme('ember-forge').palette.abyss);
-    act(() => setTheme('dragon-tide'));
+  it('has the colours of the desktop', () => {
+    render();
+    expect(FakeTerminal.last.options.theme?.background).toBe(PALETTE.abyss);
   });
 
   it('disconnects when closed', async () => {

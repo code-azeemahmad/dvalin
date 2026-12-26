@@ -45,7 +45,7 @@ WHAT YOU CAN DO
 
 MAKE IT YOURS
 -------------
-Open the Control Panel to choose a theme, a wallpaper, the size of
+Open the Control Panel to choose a wallpaper, the size of
 everything on the screen and the volume. You can also save your
 Terminal session there and go back to it later.
 
@@ -68,10 +68,10 @@ decided not to wake it.
 Found six discs in the Music Player. The green one makes me tap my
 boots. The gold one is for evenings.
 
-[Day 12 - New Colours]
-Changed the theme to Ember Forge and the whole place turned to copper
-and firelight. Changed it to Mithril after supper. I may never settle
-on one.
+[Day 12 - New Views]
+Hung the Ember Forge picture on the wall and the whole place glowed
+like firelight. Swapped it for Mithril after supper. I may never
+settle on one.
 
 [Day 20 - Visitors]
 Someone new is reading this. Welcome! Pull up a chair, open a window,

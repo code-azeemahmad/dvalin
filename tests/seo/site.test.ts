@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SOCIAL_LINKS } from '@/components/retro/MySocialsModal';
 import { APP_REGISTRY } from '@/features/desktop/appRegistry';
-import { DEFAULT_THEME_ID, getTheme, getThemeVariables } from '@/features/desktop/themes';
 import { buildRobotsTxt, buildSitemap, renderHead } from '../../seo/seoPlugin';
 import { buildJsonLd, DEFAULT_SITE_URL, isIndexable, PAGES, resolveSiteUrl } from '../../seo/site';
 
@@ -128,11 +127,4 @@ describe('structured data', () => {
     expect(person?.sameAs).toEqual(shown);
     expect(person?.url).toBe(SOCIAL_LINKS.find(({ id }) => id === 'website')?.url);
   });
-});
-
-it('the colours before the desktop starts are those of the default theme', () => {
-  const css = readFileSync('src/styles/index.css', 'utf8');
-  for (const [name, value] of Object.entries(getThemeVariables(getTheme(DEFAULT_THEME_ID)))) {
-    if (/^\d+ \d+ \d+$/.test(String(value))) expect(css).toContain(`${name}: ${value};`);
-  }
 });

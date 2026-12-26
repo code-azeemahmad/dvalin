@@ -14,7 +14,7 @@ if (!isoName) throw new Error(`Unknown edition: ${edition}`);
 
 const BOOT_TIMEOUT_MS = 400_000;
 const COMMAND_TIMEOUT_MS = 30_000;
-const PROMPT = 'tc@box:';
+const PROMPT = 'durin@dvalin:';
 const assets = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../public/assets');
 const load = (file) => new Uint8Array(fs.readFileSync(path.join(assets, file))).buffer;
 
@@ -66,10 +66,10 @@ async function expectReady(label) {
 }
 
 await expectReady('cold boot');
-let result = await run(0, 'stty rows 31 cols 101; stty size; tty; id -un; echo $((6*7))', /31 101\s+\/dev\/ttyS0\s+tc\s+42/);
+let result = await run(0, 'stty rows 31 cols 101; stty size; tty; id -un; hostname; echo $((6*7))', /31 101\s+\/dev\/ttyS0\s+durin\s+dvalin\s+42/);
 check('terminal runs real commands', result.ok, result.text);
 result = await run(1, 'tty; id -un; pwd; echo $PATH; echo done$((1+1))', /done2/);
-check('agent runs commands without echoing them', result.ok && /^\/dev\/ttyS1\s+tc\s+\/home\/tc/.test(result.text), result.text);
+check('agent runs commands without echoing them', result.ok && /^\/dev\/ttyS1\s+durin\s+\/home\/durin/.test(result.text), result.text);
 
 output[0] = '';
 send(0, 'sleep 100\n');

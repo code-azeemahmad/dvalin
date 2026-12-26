@@ -99,7 +99,7 @@ The architecture maintains a strict, verifiable separation of concerns between t
 |  |  - Screen State Machine (Booting -> Sign-In -> Desktop)                               |  |
 |  |  - Window Manager (Z-index stacking, bounds, minimize, maximize, snap)                |  |
 |  |  - Retro Dock, Top Menu Bar, Dynamic Status Bar & Digital Clock                       |  |
-|  |  - Reactive Settings Store (Wallpapers, Display Scaling, Audio, Themes)                |  |
+|  |  - Reactive Settings Store (Wallpapers, Display Scaling, Audio)                        |  |
 |  |  - OS Laboratory (20 Guided Experiments, Step Runners, Knowledge Quizzes)              |  |
 |  |  - Persistence Service (IndexedDB: webos_persistence_db, SHA-256 Checksums)           |  |
 |  +-------------------------------------------+-------------------------------------------+  |
@@ -194,9 +194,9 @@ WebOS includes a suite of authentic desktop applications accessible via the desk
 - Interactive step-by-step runner with live Linux execution output and knowledge evaluation quizzes.
 
 ### 6. Control Panel & Settings ([ControlPanelApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/ControlPanelApp.tsx))
-- Customizable desktop wallpapers and gradient presets.
+- Thirteen wallpapers. The colours are always Dragon Tide.
 - Real-time display scaling (75% to 125%).
-- Volume and mute for the Music Player.
+- Volume and mute for the whole OS, and a separate switch for the system sounds.
 - VM snapshot management (export, import, inspect, and delete IndexedDB snapshots).
 
 ### 7. Utility Suite

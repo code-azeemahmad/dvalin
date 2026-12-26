@@ -4,6 +4,7 @@ import { APP_REGISTRY } from './appRegistry';
 import { centerInArea, clampPosition, fitToArea, getDesktopArea } from './desktopArea';
 import { trackLaunchPoint } from './launchPoint';
 import { getDisplayScale } from '@/features/settings/useSettings';
+import { playSound } from '@/features/sound/systemSounds';
 import { EmulatorManager } from '@/features/emulator/EmulatorManager';
 
 interface WindowContextType {
@@ -18,6 +19,15 @@ interface WindowContextType {
   moveWindow: (id: string, x: number, y: number) => void;
   resizeWindow: (id: string, width: number, height: number) => void;
   isWindowOpen: (appId: string) => boolean;
+}
+
+/** Apps that open with a question before something ends or is removed. */
+const ASKING_APPS: ReadonlySet<string> = new Set(['erase-memory', 'shut-down']);
+
+/** Bringing a window that is already visible to the front makes no sound. */
+function playOpening(appId: string, win: WindowState | undefined): void {
+  if (!win?.isOpen) playSound(ASKING_APPS.has(appId) ? 'ask' : 'open');
+  else if (win.isMinimized) playSound('grow');
 }
 
 const WindowContext = createContext<WindowContextType | null>(null);
@@ -84,6 +94,7 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (app.target === 'guest') {
         const desktopWindow = windows.find((w) => w.appId === 'linux-desktop');
         if (desktopWindow) {
+          playOpening(desktopWindow.appId, desktopWindow);
           setWindows((prev) =>
             prev.map((win) => {
               if (win.id === desktopWindow.id) {
@@ -109,6 +120,7 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       // Check if singleton app already has a window
       const existing = windows.find((w) => w.appId === appId);
+      playOpening(appId, existing);
       if (existing) {
         setWindows((prev) =>
           prev.map((win) => {
@@ -173,6 +185,7 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   const minimizeWindow = useCallback((id: string) => {
+    playSound('shrink');
     setWindows((prev) =>
       prev.map((win) => {
         if (win.id === id) {
@@ -185,6 +198,7 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   const maximizeWindow = useCallback((id: string) => {
+    playSound('grow');
     setWindows((prev) =>
       prev.map((win) => {
         if (win.id === id) {
@@ -203,6 +217,7 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   const restoreWindow = useCallback((id: string) => {
+    playSound('shrink');
     setWindows((prev) =>
       prev.map((win) => {
         if (win.id === id) {

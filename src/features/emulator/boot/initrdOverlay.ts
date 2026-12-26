@@ -9,6 +9,10 @@ export interface CpioEntry {
   content: string;
 }
 
+/** Tiny Core makes this user at boot and gives the computer this name: see the kernel options in guestBootImage.ts. */
+export const GUEST_USER = 'durin';
+export const GUEST_HOST = 'dvalin';
+
 const REGULAR_FILE = 0o100000;
 const FIRST_INODE = 900000;
 const CPIO_ALIGNMENT = 4;
@@ -33,15 +37,15 @@ ttyS1::respawn:/sbin/getty -nl /sbin/webos-agent 115200 ttyS1 dumb
  * Neither script uses a login shell: ~/.profile runs startx on any "tty*" line, which would
  * race with the X session belonging to tty1.
  */
-const SHELL_ENVIRONMENT = `cd /home/tc
-export PATH=/home/tc/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+const SHELL_ENVIRONMENT = `cd /home/${GUEST_USER}
+export PATH=/home/${GUEST_USER}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export DISPLAY=:0 EDITOR=vi PAGER='less -EM'
 `;
 
 const TERMINAL_SCRIPT = `#!/bin/sh
 ${SHELL_ENVIRONMENT}export PS1='\\u@\\h:\\w\\$ '
 [ -f /tmp/.webos-terminal-size ] && stty $(cat /tmp/.webos-terminal-size)
-exec su tc
+exec su ${GUEST_USER}
 `;
 
 /*
@@ -51,7 +55,7 @@ exec su tc
  */
 const AGENT_SCRIPT = `#!/bin/sh
 ${SHELL_ENVIRONMENT}stty -echo
-exec su tc -c 'echo ___WEBOS_"AGENT"_READY___; sh 2>&1 | cat'
+exec su ${GUEST_USER} -c 'echo ___WEBOS_"AGENT"_READY___; sh 2>&1 | cat'
 `;
 
 export const GUEST_OVERLAY_ENTRIES: readonly CpioEntry[] = [

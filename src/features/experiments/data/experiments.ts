@@ -531,7 +531,7 @@ export const EXPERIMENTS_CATALOG: ExperimentDefinition[] = [
     questions: [
       {
         id: 'q_fs3_1',
-        question: 'Why do user files created in /home/tc disappear after a cold reboot from the Tiny Core ISO?',
+        question: 'Why do user files created in /home/durin disappear after a cold reboot from the Tiny Core ISO?',
         options: [
           'Because the hard drive is encrypted',
           'Because the root filesystem is hosted entirely in volatile RAM (tmpfs)',

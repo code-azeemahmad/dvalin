@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Confirmation } from '@/components/shared/Confirmation';
+import { playSound } from '@/features/sound/systemSounds';
 import { eraseMemory } from '@/features/settings/eraseMemory';
 
 const reload = (): void => window.location.reload();
@@ -15,6 +16,7 @@ export const EraseMemoryApp: React.FC<{ onErased?: () => void }> = ({ onErased =
       await eraseMemory();
       onErased();
     } catch {
+      playSound('error');
       setError('Your memory could not be erased. Close other tabs with Dvalin OS, then try again.');
       setIsErasing(false);
     }
@@ -29,7 +31,7 @@ export const EraseMemoryApp: React.FC<{ onErased?: () => void }> = ({ onErased =
       isBusy={isErasing}
       error={error}
     >
-      <p>Your documents, messages, saved sessions, best haul, theme and wallpaper will be gone from this browser.</p>
+      <p>Your documents, messages, saved sessions, best haul and wallpaper will be gone from this browser.</p>
       <p>What you wrote in the Community guestbook stays, because other visitors can read it.</p>
       <p>Dvalin OS then restarts. You cannot undo this.</p>
     </Confirmation>

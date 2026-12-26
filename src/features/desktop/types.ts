@@ -1,5 +1,3 @@
-import type { ThemeId } from './themes';
-
 export interface WindowPosition {
   x: number;
   y: number;
@@ -52,9 +50,10 @@ export interface HostSettings {
   displayScale: number;
   /** Set once the user has chosen a scale */
   _customScaleSet?: boolean;
-  theme: ThemeId;
   autoCaptureMouse: boolean;
   /** 0 to 100 */
   volume: number;
   isMuted: boolean;
+  /** Sounds of windows, menus and messages; music and games have their own */
+  hasSystemSounds: boolean;
 }

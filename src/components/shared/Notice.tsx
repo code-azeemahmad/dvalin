@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { playSound } from '@/features/sound/systemSounds';
 
 const NOTICE_MS = 7_000;
 
@@ -24,6 +25,7 @@ export const Notice: React.FC<{ notice: NoticeContent; onClose: () => void }> = 
           type="button"
           onClick={() => {
             notice.undo?.();
+            playSound('bringBack');
             onClose();
           }}
           className="shrink-0 cursor-pointer underline underline-offset-2"
