@@ -4,6 +4,7 @@ import { useWindowManager } from '@/features/desktop/WindowContext';
 import { getDocumentStore } from '@/features/editor/documentStore';
 import { FileItem, getFiles, Place, PLACES, selectFiles, SortKey, Sorting } from '@/features/files/files';
 import { getDisplayScale, useSettings } from '@/features/settings/useSettings';
+import { playSound } from '@/features/sound/systemSounds';
 import { Notice, NoticeContent } from '@/components/shared/Notice';
 import { FOCUS_RING, PLAIN_BUTTON, TEXT_FIELD } from '@/components/shared/styles';
 import { ContextMenu, MenuAction } from './files/ContextMenu';
@@ -60,7 +61,12 @@ export const FileExplorerApp: React.FC = () => {
       { label: 'Open', onChoose: () => openWindow('text-editor', id) },
       { label: 'Rename', onChoose: () => setRenamingId(item.id) },
     ];
-    if (!isBuiltIn) actions.push({ label: 'Delete', onChoose: () => setNotice({ text: `${title} is in the Trash`, undo: store.remove(id) }) });
+    const remove = (): void => {
+      const undo = store.remove(id);
+      playSound('throwAway');
+      setNotice({ text: `${title} is in the Trash`, undo });
+    };
+    if (!isBuiltIn) actions.push({ label: 'Delete', onChoose: remove });
     else if (isEdited) actions.push({ label: 'Restore the original', onChoose: () => setNotice({ text: `Restored the original ${title}`, undo: store.restoreOriginal(id) }) });
     return actions;
   };

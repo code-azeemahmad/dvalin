@@ -13,7 +13,7 @@ const DURIN: Conversation = {
   messages: WELCOME_MESSAGES.map((text) => ({ isMine: false, text, daysAgo: 0 })),
   rounds: [
     [
-      { text: 'How do I change the theme?', answers: [getReply('theme')] },
+      { text: 'How do I change the wallpaper?', answers: [getReply('wallpaper')] },
       { text: 'Where do deleted files go?', answers: [getReply('trash')] },
     ],
     [

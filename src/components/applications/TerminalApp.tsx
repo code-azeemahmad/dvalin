@@ -4,9 +4,7 @@ import { useEmulator } from '@/features/emulator/useEmulator';
 import { EmulatorManager } from '@/features/emulator/EmulatorManager';
 import { DownloadProgress, EmulatorStatus } from '@/features/emulator/types';
 import { PRIMARY_BUTTON } from '@/components/shared/styles';
-import { getTheme } from '@/features/desktop/themes';
-import { useSettings } from '@/features/settings/useSettings';
-import { connectTerminal, getTerminalColors, TerminalConnection } from '@/features/emulator/serial/connectTerminal';
+import { connectTerminal } from '@/features/emulator/serial/connectTerminal';
 
 interface TerminalNotice {
   message: string;
@@ -58,8 +56,6 @@ export const TerminalApp: React.FC = () => {
   const manager = EmulatorManager.getInstance();
   const { status, progress, bootWithSnapshotFastResume } = useEmulator();
   const screenRef = useRef<HTMLDivElement>(null);
-  const connectionRef = useRef<TerminalConnection | null>(null);
-  const { palette } = getTheme(useSettings().settings.theme);
   const [isReady, setIsReady] = useState<boolean>(manager.getIsShellReady());
 
   useEffect(() => {
@@ -69,12 +65,8 @@ export const TerminalApp: React.FC = () => {
 
   useEffect(() => {
     if (!screenRef.current) return;
-    const connection = connectTerminal(screenRef.current, manager);
-    connectionRef.current = connection;
-    return connection.disconnect;
+    return connectTerminal(screenRef.current, manager);
   }, [manager]);
-
-  useEffect(() => connectionRef.current?.setColors(getTerminalColors(palette)), [palette]);
 
   const notice = getNotice(status, isReady);
 

@@ -36,8 +36,7 @@ import { UserSignInScreen } from '@/components/retro/UserSignInScreen';
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock('@/features/emulator/serial/connectTerminal', () => ({
-  connectTerminal: () => ({ setColors: () => undefined, disconnect: () => undefined }),
-  getTerminalColors: () => ({}),
+  connectTerminal: () => () => undefined,
 }));
 
 /** How the OS is made is not part of the OS. */

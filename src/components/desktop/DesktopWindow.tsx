@@ -6,6 +6,7 @@ import { clampPosition, getDesktopArea } from '@/features/desktop/desktopArea';
 import { getLaunchPoint } from '@/features/desktop/launchPoint';
 import { getDisplayScale } from '@/features/settings/useSettings';
 import { followPointer } from './followPointer';
+import { playSound } from '@/features/sound/systemSounds';
 import { changeSizeFrom, fadeAway, getDockPoint, growFrom, shrinkInto } from './windowMotion';
 import {
   Minus,
@@ -163,7 +164,9 @@ export const DesktopWindow: React.FC<DesktopWindowProps> = ({
   };
 
   const close = (): void => {
-    if (frameRef.current) fadeAway(frameRef.current, () => closeWindow(id));
+    if (!frameRef.current) return;
+    playSound('close'); // With the click, not after the window has faded
+    fadeAway(frameRef.current, () => closeWindow(id));
   };
 
   const Icon = ICONS[windowState.iconName] ?? Layers;

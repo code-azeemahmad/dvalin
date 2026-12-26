@@ -13,6 +13,7 @@ import {
 import { DEFAULT_EMULATOR_CONFIG } from './config';
 import { createV86Options } from './boot/createV86Options';
 import { GuestSerialPort } from './serial/GuestSerialPort';
+import { GUEST_HOST, GUEST_USER } from './boot/initrdOverlay';
 import { GuestCommandRunner, GuestCommandResult } from './serial/GuestCommandRunner';
 import { getScreenElement } from './screenHost';
 import {
@@ -51,7 +52,7 @@ export class EmulatorManager {
   private baselineTimer: ReturnType<typeof setTimeout> | null = null;
 
   // Genuine guest shells: ttyS0 for the Terminal app, ttyS1 for OS Lab and the resource monitor
-  private readonly terminalPort = new GuestSerialPort(0, 'tc@box:');
+  private readonly terminalPort = new GuestSerialPort(0, `${GUEST_USER}@${GUEST_HOST}:`);
   private readonly agentPort = new GuestSerialPort(1, '___WEBOS_AGENT_READY___', true);
   private readonly commandRunner = new GuestCommandRunner(this.agentPort);
 

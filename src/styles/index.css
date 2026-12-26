@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* The colours until the desktop sets its theme: Dragon Tide, from themes.ts */
+/* Dragon Tide, the colours of the whole desktop. The same as in palette.ts */
 :root {
   color-scheme: dark;
   --abyss: 4 16 25;

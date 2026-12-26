@@ -3,6 +3,7 @@ import { EditorDocument, getDocumentStore } from '@/features/editor/documentStor
 import { useEditorPreferences } from '@/features/editor/editorPreferences';
 import { getCaret, replaceAllMatches } from '@/features/editor/textSearch';
 import { useFind } from '@/features/editor/useFind';
+import { playSound } from '@/features/sound/systemSounds';
 import { Notice, NoticeContent } from '@/components/shared/Notice';
 import { DocumentList } from './editor/DocumentList';
 import { EditorSurface, insertText } from './editor/EditorSurface';
@@ -90,21 +91,26 @@ export const TextEditorApp: React.FC<TextEditorAppProps> = ({ document: requeste
     setNotice({ text: `Replaced ${count} ${count === 1 ? 'match' : 'matches'}` });
   };
 
+  const refuse = (text: string): void => {
+    playSound('error');
+    setNotice({ text });
+  };
+
   const openFile = async (file: File | undefined): Promise<void> => {
     if (!file) return;
     if (file.size > MAX_FILE_BYTES) {
-      setNotice({ text: `${file.name} is larger than 1 MB, the most this editor opens` });
+      refuse(`${file.name} is larger than 1 MB, the most this editor opens`);
       return;
     }
     try {
       const text = await file.text();
       if (text.includes('\0')) {
-        setNotice({ text: `${file.name} is not a text file` });
+        refuse(`${file.name} is not a text file`);
         return;
       }
       setActiveId(store.create(file.name, text.replace(/\r\n?/g, '\n')));
     } catch {
-      setNotice({ text: `${file.name} could not be read` });
+      refuse(`${file.name} could not be read`);
     }
   };
 
@@ -113,7 +119,7 @@ export const TextEditorApp: React.FC<TextEditorAppProps> = ({ document: requeste
       await navigator.clipboard.writeText(doc.content);
       setHasCopied(true);
     } catch {
-      setNotice({ text: 'Copying is not allowed here. Select the text and press Ctrl+C.' });
+      refuse('Copying is not allowed here. Select the text and press Ctrl+C.');
     }
   };
 
@@ -153,6 +159,7 @@ export const TextEditorApp: React.FC<TextEditorAppProps> = ({ document: requeste
             onRename={(id, title) => store.update(id, { title })}
             onRemove={(removed) => {
               const undo = store.remove(removed.id);
+              playSound('throwAway');
               setNotice({
                 text: `Deleted ${removed.title}`,
                 undo: () => {

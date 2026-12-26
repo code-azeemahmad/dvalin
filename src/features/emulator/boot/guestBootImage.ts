@@ -1,8 +1,8 @@
 import { isoHasPath, readIsoFile, replaceIsoFiles } from './iso9660.ts';
-import { GUEST_OVERLAY_ENTRIES, buildCpioArchive, concatBytes, padToAlignment } from './initrdOverlay.ts';
+import { GUEST_HOST, GUEST_OVERLAY_ENTRIES, GUEST_USER, buildCpioArchive, concatBytes, padToAlignment } from './initrdOverlay.ts';
 
 /** Bump when the overlay or boot method changes: older snapshots then stop matching. */
-export const GUEST_BOOT_VERSION = 'serial-1';
+export const GUEST_BOOT_VERSION = 'serial-2';
 
 const INITRD_PATH = '/boot/core.gz';
 const BOOT_CONFIG_PATH = '/boot/isolinux/isolinux.cfg';
@@ -27,7 +27,8 @@ APPEND ${kernelOptions}
  */
 export function buildGuestIso(iso: Uint8Array): Uint8Array {
   const initrd = concatBytes([padToAlignment(readIsoFile(iso, INITRD_PATH)), buildCpioArchive(GUEST_OVERLAY_ENTRIES)]);
-  const kernelOptions = isoHasPath(iso, '/cde') ? 'loglevel=3 cde' : 'loglevel=3';
+  const identity = `loglevel=3 user=${GUEST_USER} host=${GUEST_HOST}`;
+  const kernelOptions = isoHasPath(iso, '/cde') ? `${identity} cde` : identity;
   return replaceIsoFiles(
     iso,
     new Map([

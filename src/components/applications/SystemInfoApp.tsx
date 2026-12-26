@@ -1,11 +1,9 @@
 import React from 'react';
 import { BerryLogo } from '@/components/retro/BerryLogo';
-import { getTheme } from '@/features/desktop/themes';
 import { OS_VERSION } from '@/features/desktop/version';
 import type { EmulatorStatus } from '@/features/emulator/types';
 import { useEmulator } from '@/features/emulator/useEmulator';
 import { EmulatorManager } from '@/features/emulator/EmulatorManager';
-import { useSettings } from '@/features/settings/useSettings';
 
 const BYTES_PER_MB = 1024 * 1024;
 
@@ -18,13 +16,11 @@ function getStateName(status: EmulatorStatus): string {
 
 export const SystemInfoApp: React.FC = () => {
   const { status } = useEmulator();
-  const { settings } = useSettings();
   const facts: readonly [string, string][] = [
     ['System', `Dvalin OS ${OS_VERSION}`],
     ['State', getStateName(status)],
     ['Memory', `${EmulatorManager.getInstance().getConfig().memorySize / BYTES_PER_MB} MB`],
     ['Screen', `${window.screen.width} × ${window.screen.height}`],
-    ['Theme', getTheme(settings.theme).name],
   ];
 
   return (

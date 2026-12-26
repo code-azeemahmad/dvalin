@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Wifi } from 'lucide-react';
 import { useWindowManager } from '@/features/desktop/WindowContext';
+import { playSound } from '@/features/sound/systemSounds';
 import { toggleFullscreen } from '@/utils/fullscreen';
 import { BerryLogo } from './BerryLogo';
 
@@ -69,7 +70,7 @@ export const TopMenuBar: React.FC = () => {
       label: 'View',
       items: [
         { label: 'Fullscreen on or off', onChoose: () => void toggleFullscreen() },
-        { label: 'Themes and wallpapers', onChoose: () => openWindow('control-panel') },
+        { label: 'Wallpapers', onChoose: () => openWindow('control-panel') },
       ],
     },
   ];
@@ -84,7 +85,10 @@ export const TopMenuBar: React.FC = () => {
               aria-label={label ? undefined : name}
               aria-haspopup="menu"
               aria-expanded={activeMenu === name}
-              onClick={() => setActiveMenu(activeMenu === name ? null : name)}
+              onClick={() => {
+                playSound('tick');
+                setActiveMenu(activeMenu === name ? null : name);
+              }}
               onMouseEnter={() => activeMenu && setActiveMenu(name)}
               className={`flex h-8 cursor-pointer items-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-tide-glow ${label ? 'px-2.5' : 'px-1'} ${activeMenu === name ? 'bg-tide-abyss' : 'hover:bg-white/15'}`}
             >

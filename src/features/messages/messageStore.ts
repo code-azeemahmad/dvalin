@@ -1,3 +1,4 @@
+import { playSound } from '@/features/sound/systemSounds';
 import { CONVERSATIONS } from './conversations';
 import { findOption } from './replies';
 import type { ChatMessage, ChatState, ContactId, Conversation, MessagesSnapshot, SeedMessage } from './types';
@@ -138,6 +139,7 @@ export function createMessageStore(conversations: readonly Conversation[], stora
       const [text, ...rest] = pending;
       if (text === undefined) return; // Another tab delivered it
       change(id, { added: [...added, { isMine: false, text, sentAt: Date.now() }], pending: rest, isUnread: true });
+      playSound('received');
       if (rest.length > 0) scheduleAnswer(id);
     }, ANSWER_MS);
     timers.set(id, timer);
@@ -177,6 +179,7 @@ export function createMessageStore(conversations: readonly Conversation[], stora
         round: option ? round + 1 : round,
         isUnread: false,
       });
+      playSound('sent');
       scheduleAnswer(id);
     },
   };

@@ -54,7 +54,7 @@ async function bootToShell(): Promise<FakeV86> {
   await manager.boot();
   await vi.waitFor(() => expect(manager.getStatus()).toBe('running'));
   const vm = vms.at(-1)!;
-  vm.emit(0, 'tc@box:~$ ');
+  vm.emit(0, 'durin@dvalin:~$ ');
   vm.emit(1, '___WEBOS_AGENT_READY___\r\n');
   await vi.waitFor(() => expect(manager.getAgentPort().getIsReady()).toBe(true));
   return vm;
@@ -94,7 +94,7 @@ describe('EmulatorManager with a running VM', () => {
     expect(manager.getStatus()).toBe('booting');
     expect(manager.getIsShellReady()).toBe(false);
 
-    vm.emit(0, 'tc@box:~$ ');
+    vm.emit(0, 'durin@dvalin:~$ ');
     await vi.waitFor(() => expect(manager.getStatus()).toBe('running'));
   });
 

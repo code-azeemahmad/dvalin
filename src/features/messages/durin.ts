@@ -2,13 +2,13 @@ export const WELCOME_MESSAGES: readonly string[] = [
   'Welcome to Dvalin OS, created and designed by Azeem Ahmad.',
   'I am Durin, your guide. Ask me about any app and I will tell you what it does.',
   "ReadMe.txt on your desktop explains the basics. My journal is there too, if you don't mind the handwriting.",
-  'Open the Control Panel to choose a theme. Ember Forge is lovely in the evening.',
+  'Open the Control Panel to choose a wallpaper. Ember Forge is lovely in the evening.',
   'Double-click the top of a window to fill the whole screen with it.',
   'Everything you write in the Text Editor is saved while you type.',
 ];
 
 const TIPS: readonly { topic: string; words: RegExp; answer: string }[] = [
-  { topic: 'themes', words: /theme|colou?r|wallpaper|background|look/, answer: 'Open the Control Panel and choose Appearance. A theme changes the colours of everything, and any wallpaper goes with it.' },
+  { topic: 'wallpapers', words: /theme|colou?r|wallpaper|background|look/, answer: 'Open the Control Panel and choose Appearance. Pick any picture there and it is on your wall at once.' },
   { topic: 'windows', words: /window|full ?screen|maximi[sz]e|minimi[sz]e|dock/, answer: 'Double-click the top of a window to fill the screen, and again to go back. Click its dock icon to put it away.' },
   { topic: 'music', words: /music|disc|song|sound|volume|play/, answer: 'Pick a disc in the Music Player and press Play, or the space bar. The volume is in the player and in the Control Panel.' },
   { topic: 'documents', words: /document|file|note|write|text|editor|journal|save/, answer: 'Write in the Text Editor; it saves while you type. The File Explorer shows all your documents.' },

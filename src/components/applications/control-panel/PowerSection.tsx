@@ -29,7 +29,7 @@ export const PowerSection: React.FC = () => {
   };
 
   return (
-    <Section title="Power" note="Your documents, theme and saved sessions stay when you restart or shut down.">
+    <Section title="Power" note="Your documents, wallpaper and saved sessions stay when you restart or shut down.">
       <ul className="divide-y divide-tide-line rounded-xl border border-tide-line bg-tide-abyss">
         {isOff ? (
           <Row title="Start the system" note="The Terminal needs the system to be on.">

@@ -1,6 +1,6 @@
-import { type ITheme, Terminal } from '@xterm/xterm';
+import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
-import type { Palette } from '@/features/desktop/themes';
+import { PALETTE } from '@/features/desktop/palette';
 import type { EmulatorManager } from '../EmulatorManager';
 
 const RESIZE_DELAY_MS = 250;
@@ -9,23 +9,11 @@ const TERMINAL_OPTIONS = {
   fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
   fontSize: 13,
   scrollback: 5000,
+  // Text without a colour of its own gets the desktop's; the 16 colours a program can choose stay as they are
+  theme: { background: PALETTE.abyss, foreground: PALETTE.ice, cursor: PALETTE.accent, cursorAccent: PALETTE.abyss, selectionBackground: PALETTE.line },
 };
 
 type TerminalSource = Pick<EmulatorManager, 'getTerminalPort' | 'getAgentPort' | 'runGuestCommand'>;
-
-export interface TerminalConnection {
-  setColors: (colors: ITheme) => void;
-  disconnect: () => void;
-}
-
-/** Text without a colour of its own gets the theme's; the 16 colours a program can choose stay as they are. */
-export const getTerminalColors = ({ abyss, ice, accent, line }: Palette): ITheme => ({
-  background: abyss,
-  foreground: ice,
-  cursor: accent,
-  cursorAccent: abyss,
-  selectionBackground: line,
-});
 
 /** Tells the guest how big the terminal is, over the other serial line, so nothing is typed into the shell. */
 function sendSize(source: TerminalSource, terminal: Terminal): void {
@@ -37,8 +25,8 @@ function sendSize(source: TerminalSource, terminal: Terminal): void {
   });
 }
 
-/** Draws the guest's ttyS0 inside `element`. */
-export function connectTerminal(element: HTMLElement, source: TerminalSource): TerminalConnection {
+/** Draws the guest's ttyS0 inside `element`. Returns a function that disconnects it. */
+export function connectTerminal(element: HTMLElement, source: TerminalSource): () => void {
   const port = source.getTerminalPort();
   const terminal = new Terminal(TERMINAL_OPTIONS);
   const fit = new FitAddon();
@@ -73,17 +61,12 @@ export function connectTerminal(element: HTMLElement, source: TerminalSource): T
   scheduleSize();
   terminal.focus();
 
-  return {
-    setColors: (colors) => {
-      terminal.options.theme = colors;
-    },
-    disconnect: () => {
-      isConnected = false;
-      clearTimeout(resizeTimer);
-      observer.disconnect();
-      stopReady();
-      stopData();
-      terminal.dispose();
-    },
+  return () => {
+    isConnected = false;
+    clearTimeout(resizeTimer);
+    observer.disconnect();
+    stopReady();
+    stopData();
+    terminal.dispose();
   };
 }

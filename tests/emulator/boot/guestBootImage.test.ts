@@ -86,7 +86,7 @@ describe('initrd overlay', () => {
   it('never uses a login shell, which would start X on the serial line', () => {
     const scripts = GUEST_OVERLAY_ENTRIES.filter((entry) => entry.path.startsWith('sbin/'));
     expect(scripts).toHaveLength(2);
-    for (const script of scripts) expect(script.content).not.toMatch(/login -f|su -|su tc -l/);
+    for (const script of scripts) expect(script.content).not.toMatch(/login -f|su -|su \w+ -l/);
   });
 });
 
@@ -125,7 +125,7 @@ describe('buildGuestIso', () => {
   });
 
   it('boots without a menu, using cde only for editions that ship GUI extensions', () => {
-    expect(config(buildGuestIso(makeIso(false)))).toMatch(/PROMPT 0[\s\S]*APPEND loglevel=3\n/);
-    expect(config(buildGuestIso(makeIso(true)))).toContain('APPEND loglevel=3 cde\n');
+    expect(config(buildGuestIso(makeIso(false)))).toMatch(/PROMPT 0[\s\S]*APPEND loglevel=3 user=durin host=dvalin\n/);
+    expect(config(buildGuestIso(makeIso(true)))).toContain('APPEND loglevel=3 user=durin host=dvalin cde\n');
   });
 });
