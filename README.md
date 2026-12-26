@@ -351,6 +351,12 @@ docker build -t webos:latest .
 docker run -p 8080:80 webos:latest
 ```
 
+### Search Engines and Link Previews
+
+- Titles, descriptions, canonical addresses, link previews and structured data come from [`seo/site.ts`](seo/site.ts). The build also writes `robots.txt` and `sitemap.xml` from the same list, so a new public page needs one HTML file, one entry in `PAGES`, and one line each in `vite.config.ts` and `tailwind.config.js`.
+- The site address is `SITE_URL`, or else the Vercel production domain, or else `https://dvalin.azeemahmad.me`. **Set `SITE_URL` when you publish a copy somewhere else**, otherwise its pages name the original site as the canonical one.
+- Vercel previews are built with `noindex`. Production builds, and builds outside Vercel, are not.
+
 ---
 
 ## Security & Isolation Boundary
@@ -383,6 +389,7 @@ webos/
 │   │   └── v86/                  # v86 WebAssembly emulator runtime
 │   └── wallpapers/               # Desktop wallpaper library (Makima, Winter, Dragon...)
 ├── scripts/                      # Guest image download with checksum verification
+├── seo/                          # Titles, link previews, sitemap and robots.txt
 ├── server/                       # Browser proxy for the dev and preview servers
 ├── src/                          # Application source code
 │   ├── components/

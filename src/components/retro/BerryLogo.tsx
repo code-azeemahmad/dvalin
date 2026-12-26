@@ -12,7 +12,7 @@ interface BerryLogoProps {
 export const BerryLogo: React.FC<BerryLogoProps> = ({ className = '', size = 32 }) => {
   return (
     <img
-      src={resolveAssetPath('logo.svg')}
+      src={resolveAssetPath('logo-192.webp')}
       alt="Dvalin Logo"
       width={size}
       height={size}
