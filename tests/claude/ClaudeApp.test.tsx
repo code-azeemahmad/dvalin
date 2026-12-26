@@ -45,25 +45,25 @@ it('builds what is typed, and its own name when nothing is', () => {
 
 it('lets the crab out onto the desktop and back', () => {
   pass(500);
-  act(() => button('Let Clawd out')!.click());
-  expect(button('Bring Clawd home')).toBeNull();
+  act(() => button('Let Claude out')!.click());
+  expect(button('Bring Claude home')).toBeNull();
   pass(1000);
-  const crab = button('Bring Clawd home')!;
+  const crab = button('Bring Claude home')!;
   expect(container.contains(crab)).toBe(false);
   act(() => crab.click());
-  expect(button('Bring Clawd home')).toBeNull();
-  expect(button('Let Clawd out')).not.toBeNull();
+  expect(button('Bring Claude home')).toBeNull();
+  expect(button('Let Claude out')).not.toBeNull();
 });
 
 it('calls the crab home when something is typed, and takes it along when it closes', () => {
   pass(100);
-  act(() => button('Let Clawd out')!.click());
+  act(() => button('Let Claude out')!.click());
   pass(1000);
   type('back');
-  expect(button('Bring Clawd home')).toBeNull();
-  act(() => button('Let Clawd out')!.click());
+  expect(button('Bring Claude home')).toBeNull();
+  act(() => button('Let Claude out')!.click());
   pass(1000);
-  expect(button('Bring Clawd home')).not.toBeNull();
+  expect(button('Bring Claude home')).not.toBeNull();
   act(() => root.render(<WindowProvider><p /></WindowProvider>));
-  expect(button('Bring Clawd home')).toBeNull();
+  expect(button('Bring Claude home')).toBeNull();
 });

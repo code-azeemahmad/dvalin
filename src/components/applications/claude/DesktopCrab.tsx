@@ -73,8 +73,8 @@ export const DesktopCrab: React.FC<DesktopCrabProps> = ({ start, onHome }) => {
     <button
       ref={buttonRef}
       type="button"
-      aria-label="Bring Clawd home"
-      title="Bring Clawd home"
+      aria-label="Bring Claude home"
+      title="Bring Claude home"
       onClick={onHome}
       className="fixed left-0 top-0 z-[80] cursor-pointer focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
       style={{ width: WIDTH, height: HEIGHT }}
