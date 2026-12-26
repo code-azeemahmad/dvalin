@@ -15,7 +15,6 @@ export interface SeoPage {
   description: string;
 }
 
-// TODO(seo-copy): titles and descriptions need the owner's review
 export const PAGES: readonly SeoPage[] = [
   {
     file: 'index.html',
