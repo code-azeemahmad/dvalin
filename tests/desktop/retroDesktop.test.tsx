@@ -22,7 +22,7 @@ describe('Retro Desktop Redesign Components', () => {
     const root = createRoot(container);
 
     act(() => {
-      root.render(<BootingScreen onComplete={onComplete} />);
+      root.render(<BootingScreen loaded={1} onComplete={onComplete} />);
     });
 
     expect(container.textContent).toContain('Before you start');

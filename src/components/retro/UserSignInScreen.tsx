@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { useSettings } from '@/features/settings/useSettings';
 import { resolveAssetPath } from '@/utils/assetPath';
 import { FOCUS_RING } from '@/components/shared/styles';
 
@@ -8,7 +7,6 @@ interface UserSignInScreenProps {
 }
 
 export const UserSignInScreen: React.FC<UserSignInScreenProps> = ({ onSignIn }) => {
-  const { settings } = useSettings();
   const [password, setPassword] = useState<string>('');
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -18,12 +16,7 @@ export const UserSignInScreen: React.FC<UserSignInScreenProps> = ({ onSignIn }) 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center select-none overflow-hidden">
-      {/* Background with blurred wallpaper */}
-      <div
-        className="absolute inset-0 bg-cover bg-center filter blur-md scale-105"
-        style={{ backgroundImage: `url("${resolveAssetPath(settings.wallpaper)}")` }}
-      />
-      {/* Dark overlay for contrast */}
+      {/* Dark overlay for contrast, over the blurred wallpaper */}
       <div className="absolute inset-0 bg-black/35 backdrop-blur-sm" />
 
       {/* Sign-in Card */}

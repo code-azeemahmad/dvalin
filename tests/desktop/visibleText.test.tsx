@@ -47,7 +47,7 @@ const SHOWN_ATTRIBUTES = ['title', 'aria-label', 'placeholder', 'alt', 'aria-val
 const STATUSES: readonly EmulatorStatus[] = ['idle', 'initializing', 'booting', 'running', 'capturing', 'saving', 'restoring', 'shutting-down', 'stopping', 'restarting', 'stopped', 'error'];
 
 const SCREENS: Record<string, React.ReactElement> = {
-  'boot screen': <BootingScreen onComplete={() => undefined} />,
+  'boot screen': <BootingScreen loaded={1} onComplete={() => undefined} />,
   'sign-in': <UserSignInScreen onSignIn={() => undefined} />,
   'desktop icons': <RetroDesktopIcons />,
   dock: <RetroDock />,
@@ -109,7 +109,7 @@ describe('visible text names no technology', () => {
 
   it('boot screen, at every step', () => {
     vi.useFakeTimers();
-    act(() => root.render(<BootingScreen onComplete={() => undefined} />));
+    act(() => root.render(<BootingScreen loaded={1} onComplete={() => undefined} />));
     for (let step = 0; step < 30; step += 1) {
       act(() => { vi.advanceTimersByTime(120); });
       expect(readScreen()).not.toMatch(TECHNOLOGY);

@@ -35,7 +35,7 @@ export const AppearanceSection: React.FC = () => {
             return (
               <button key={url} type="button" aria-pressed={isChosen} onClick={() => setWallpaper(url)} className={getCardClass(isChosen)}>
                 {isChosen && <Chosen />}
-                <img src={resolveAssetPath(url)} alt="" loading="lazy" className="block h-[72px] w-full object-cover" />
+                <img src={resolveAssetPath(url)} alt="" className="block h-[72px] w-full object-cover" />
                 <span className="block truncate bg-tide-abyss px-2 py-1 text-[11px] text-tide-ice">{name}</span>
               </button>
             );

@@ -7,7 +7,7 @@ import { Disc } from '../music/Disc';
 export const FileThumbnail: React.FC<{ item: FileItem; isLarge?: boolean }> = ({ item, isLarge = false }) => {
   if (item.type === 'picture') {
     const size = isLarge ? 'h-full w-full rounded-lg' : 'h-6 w-9 rounded';
-    return <img src={resolveAssetPath(item.wallpaper.url)} alt={item.name} loading="lazy" draggable={false} className={`${size} border border-black object-cover`} />;
+    return <img src={resolveAssetPath(item.wallpaper.url)} alt={item.name} draggable={false} className={`${size} border border-black object-cover`} />;
   }
   if (item.type === 'track') return <Disc color={item.track.color} isSpinning={false} className={isLarge ? 'h-14 w-14' : 'h-6 w-6'} />;
   return (

@@ -6,6 +6,15 @@ import { EmulatorManager } from '@/features/emulator/EmulatorManager';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+/** Loads at once, or never while `isOffline`. */
+let isOffline = false;
+class FakeImage {
+  onload: () => void = () => undefined;
+  set src(_: string) {
+    if (!isOffline) queueMicrotask(() => this.onload());
+  }
+}
+
 let container: HTMLDivElement;
 let root: Root;
 const system = EmulatorManager.getInstance();
@@ -27,6 +36,7 @@ const chooseShutDown = async (): Promise<void> => {
 };
 
 beforeEach(async () => {
+  vi.stubGlobal('Image', FakeImage);
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null)));
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -52,6 +62,7 @@ it('shuts the system down, then starts again with no open windows', async () => 
   await act(async () => finish(true));
   expect(container.textContent).toContain('Dvalin OS is off');
   await press('Turn on');
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve)); }); // The system starts after the pictures, by itself
   expect(system.bootWithSnapshotFastResume).toHaveBeenCalledTimes(2);
   await signIn();
   expect(container.querySelector('[role="dialog"]')).toBeNull();
@@ -64,4 +75,17 @@ it('gives a ready system time to shut down, and is off even when that fails', as
   await chooseShutDown();
   expect(shutDown.mock.calls).toEqual([[undefined]]);
   expect(container.textContent).toContain('Dvalin OS is off');
+});
+
+it('starts the system once when the boot screen is skipped before the pictures are here', async () => {
+  isOffline = true;
+  vi.resetModules();
+  const { DesktopShell: NewShell } = await import('@/components/desktop/DesktopShell');
+  const { EmulatorManager: NewManager } = await import('@/features/emulator/EmulatorManager');
+  const start = vi.spyOn(NewManager.getInstance(), 'bootWithSnapshotFastResume').mockResolvedValue();
+  await act(async () => root.render(<NewShell key="offline" />));
+  expect(start).not.toHaveBeenCalled();
+  await signIn();
+  expect(start).toHaveBeenCalledTimes(1);
+  isOffline = false;
 });
