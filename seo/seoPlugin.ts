@@ -28,17 +28,17 @@ export function renderHead(page: SeoPage, siteUrl: string, indexable: boolean): 
     // "<" could otherwise close the script early
     { tag: 'script', attrs: { type: 'application/ld+json' }, children: JSON.stringify(buildJsonLd(page, siteUrl)).replace(/</g, '\\u003c') },
   ];
-  return [...tags.map((tag) => ({ ...tag, injectTo: 'head' as const })), ...(indexable ? [] : [NOINDEX])];
+  return [...tags.map((tag) => ({ ...tag, injectTo: 'head' as const })), ...(indexable && page.isSearchable ? [] : [NOINDEX])];
 }
 
 export const buildRobotsTxt = (siteUrl: string): string => `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`;
 
 export function buildSitemap(siteUrl: string): string {
-  const urls = PAGES.map(({ path }) => `  <url><loc>${siteUrl}${path}</loc></url>`);
+  const urls = PAGES.filter(({ isSearchable }) => isSearchable).map(({ path }) => `  <url><loc>${siteUrl}${path}</loc></url>`);
   return ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', ...urls, '</urlset>', ''].join('\n');
 }
 
-/** Fills the head of every page, and writes robots.txt and sitemap.xml from the same list. */
+/** Fills the head of every page, and writes robots.txt and sitemap.xml from the same list. The sitemap leaves out pages that are not for search. */
 export function seoPlugin(env: Env = process.env): Plugin {
   const siteUrl = resolveSiteUrl(env);
   const indexable = isIndexable(env);

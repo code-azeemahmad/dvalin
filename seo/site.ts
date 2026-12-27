@@ -11,6 +11,8 @@ export interface SeoPage {
   file: string;
   /** Without .html: vercel.json sends the other form here */
   path: string;
+  /** Whether search engines may show it. robots.txt must still let them in, or they never read the noindex. */
+  isSearchable: boolean;
   title: string;
   description: string;
 }
@@ -19,12 +21,15 @@ export const PAGES: readonly SeoPage[] = [
   {
     file: 'index.html',
     path: '/',
+    isSearchable: true,
     title: 'Dvalin OS: A Linux Desktop in Your Browser',
     description: 'Start a retro desktop in your browser, with a real Linux terminal, a text editor, music and a digging game. Made by Azeem Ahmad.',
   },
   {
     file: 'about.html',
     path: '/about',
+    // A search for Dvalin OS should find the OS, and nothing beside it
+    isSearchable: false,
     title: 'About Dvalin OS: Real Linux in a Browser Tab',
     description: 'How Dvalin OS runs a real Linux system inside a browser tab, which apps it has, what stays on your device, and who made it.',
   },

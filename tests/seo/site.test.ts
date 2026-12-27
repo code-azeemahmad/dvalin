@@ -33,6 +33,11 @@ describe('indexing', () => {
     }
   });
 
+  it('is always off for About, so that a search finds only the OS', () => {
+    const about = PAGES.find(({ path }) => path === '/about')!;
+    expect(JSON.stringify(renderHead(about, SITE_URL, true))).toContain('noindex');
+  });
+
   it('is off on previews', () => {
     expect(isIndexable({ VERCEL_ENV: 'preview' })).toBe(false);
     for (const page of PAGES) expect(JSON.stringify(renderHead(page, SITE_URL, false))).toContain('noindex');
@@ -85,12 +90,12 @@ describe('pages', () => {
 });
 
 describe('sitemap and robots.txt', () => {
-  it('list exactly the canonical addresses', () => {
+  it('list only the OS itself, by its canonical address', () => {
     const sitemap = new DOMParser().parseFromString(buildSitemap(SITE_URL), 'application/xml');
     const listed = Array.from(sitemap.querySelectorAll('loc')).map((loc) => loc.textContent);
-    const canonicals = PAGES.map((page) => renderHead(page, SITE_URL, true).find(({ attrs }) => attrs?.rel === 'canonical')?.attrs?.href);
-    expect(listed).toEqual(canonicals);
-    expect(listed).toEqual(['https://example.org/', 'https://example.org/about']);
+    const canonical = renderHead(PAGES[0], SITE_URL, true).find(({ attrs }) => attrs?.rel === 'canonical')?.attrs?.href;
+    expect(listed).toEqual(['https://example.org/']);
+    expect(listed).toEqual([canonical]);
   });
 
   it('let crawlers in and point to the sitemap', () => {
