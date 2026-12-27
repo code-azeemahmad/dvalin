@@ -229,6 +229,16 @@ export const APP_REGISTRY: Record<string, AppDefinition> = {
     defaultSize: { width: 720, height: 560 },
     isSingleton: true,
   },
+  'aiml': {
+    id: 'aiml',
+    title: 'AIML',
+    iconName: 'BrainCircuit',
+    category: 'tools',
+    target: 'host',
+    description: 'Teach a small mind three runes, then watch it dream.',
+    defaultSize: { width: 860, height: 560 },
+    isSingleton: true,
+  },
   'music': {
     id: 'music',
     title: 'Music Player',
