@@ -1,21 +1,28 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { toggleFullscreen } from '@/utils/fullscreen';
 import { BerryLogo } from './BerryLogo';
 
+const SHORTEST_BOOT_MS = 2_500;
+const TICK_MS = 50;
+/** The part of the distance the bar covers per tick, so that it glides over jumps. */
+const CATCH_UP = 0.2;
+
 interface BootingScreenProps {
+  /** The part of the pictures that is here, from 0 to 1. */
+  loaded: number;
   onComplete: () => void;
 }
 
 const getStatusText = (progress: number): string => {
+  if (progress === 0) return 'Starting Dvalin OS...';
   if (progress < 30) return 'Lighting the lamps...';
   if (progress < 60) return 'Opening the halls...';
   if (progress < 85) return 'Waking the dragon...';
   return progress < 100 ? 'Setting out your desktop...' : 'Ready!';
 };
 
-export const BootingScreen: React.FC<BootingScreenProps> = ({ onComplete }) => {
+export const BootingScreen: React.FC<BootingScreenProps> = ({ loaded, onComplete }) => {
   const [progress, setProgress] = useState<number>(0);
-  const [statusText, setStatusText] = useState<string>('Starting Dvalin OS...');
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
 
   useEffect(() => {
@@ -24,22 +31,15 @@ export const BootingScreen: React.FC<BootingScreenProps> = ({ onComplete }) => {
     return () => document.removeEventListener('fullscreenchange', update);
   }, []);
 
+  const loadedRef = useRef<number>(loaded);
+  loadedRef.current = loaded;
   useEffect(() => {
-    // Fast initial boot progress animation (~2.8s total)
+    const start = Date.now();
     const interval = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          return 100;
-        }
-        const next = prev + Math.floor(Math.random() * 8) + 4;
-        const bounded = Math.min(next, 100);
-
-        setStatusText(getStatusText(bounded));
-        return bounded;
-      });
-    }, 120);
-
+      // Never ahead of what has loaded, and never too fast to read the notice
+      const goal = Math.floor(100 * Math.min(loadedRef.current, (Date.now() - start) / SHORTEST_BOOT_MS));
+      setProgress((shown) => Math.max(shown, Math.min(goal, shown + Math.max(1, Math.ceil((goal - shown) * CATCH_UP)))));
+    }, TICK_MS);
     return () => clearInterval(interval);
   }, []);
 
@@ -127,7 +127,7 @@ export const BootingScreen: React.FC<BootingScreenProps> = ({ onComplete }) => {
 
           {/* Subtitle status */}
           <div className="text-[11px] text-tide-mist h-4">
-            {statusText}
+            {getStatusText(progress)}
           </div>
         </div>
 

@@ -6,6 +6,7 @@ import { EmulatorManager } from '@/features/emulator/EmulatorManager';
 import { useEmulator } from '@/features/emulator/useEmulator';
 import { playSound } from '@/features/sound/systemSounds';
 import { DesktopWindow } from './DesktopWindow';
+import { Wallpaper } from './Wallpaper';
 import { BootingScreen } from '@/components/retro/BootingScreen';
 import { UserSignInScreen } from '@/components/retro/UserSignInScreen';
 import { TopMenuBar } from '@/components/retro/TopMenuBar';
@@ -34,7 +35,7 @@ import { MineApp } from '@/components/applications/MineApp';
 import { AimlApp } from '@/components/applications/AimlApp';
 import { ExperimentsApp } from '@/features/experiments/components/ExperimentsApp';
 import { LinuxDesktopApp } from '@/components/applications/LinuxDesktopApp';
-import { resolveAssetPath } from '@/utils/assetPath';
+import { usePreload } from '@/features/preload/usePreload';
 
 type AppContentProps = Pick<WindowState, 'appId' | 'document' | 'isMinimized' | 'isFocused'> & { onShutDown: () => void };
 
@@ -93,6 +94,7 @@ const DesktopContent: React.FC<{ onTurnOn: () => void }> = ({ onTurnOn }) => {
   const { windows } = useWindowManager();
   const { settings } = useSettings();
   const { displayScale, wallpaper } = settings;
+  const { loaded, isReady } = usePreload(wallpaper);
 
   const { bootWithSnapshotFastResume, gracefulShutdown } = useEmulator();
 
@@ -113,14 +115,14 @@ const DesktopContent: React.FC<{ onTurnOn: () => void }> = ({ onTurnOn }) => {
     setScreenState('desktop');
   };
 
-  // Started during the boot screen, so the Terminal is ready sooner
+  // Started during the boot screen, so the Terminal is ready sooner; after the pictures, which are much smaller
   // Only once: a VM the user shuts down later must stay off
   const hasStartedRef = useRef<boolean>(false);
   useEffect(() => {
-    if (hasStartedRef.current) return;
+    if (hasStartedRef.current || (!isReady && screenState === 'booting')) return;
     hasStartedRef.current = true;
     void bootWithSnapshotFastResume();
-  }, [bootWithSnapshotFastResume]);
+  }, [bootWithSnapshotFastResume, isReady, screenState]);
 
   const isCovered = windows.some(({ isOpen, isMinimized, isMaximized }) => isOpen && !isMinimized && isMaximized);
 
@@ -134,14 +136,13 @@ const DesktopContent: React.FC<{ onTurnOn: () => void }> = ({ onTurnOn }) => {
         height: `${100 / displayScale}vh`,
       }}
     >
-      {screenState === 'booting' && <BootingScreen onComplete={() => setScreenState('signin')} />}
+      {/* Already there behind the boot screen, so it is ready when that ends */}
+      {screenState !== 'shutting-down' && screenState !== 'off' && <Wallpaper url={wallpaper} isBlurred={screenState !== 'desktop'} />}
+      {screenState === 'booting' && <BootingScreen loaded={loaded} onComplete={() => setScreenState('signin')} />}
       {screenState === 'signin' && <UserSignInScreen onSignIn={signIn} />}
       {(screenState === 'shutting-down' || screenState === 'off') && <OffScreen isOff={screenState === 'off'} onTurnOn={onTurnOn} />}
       {screenState === 'desktop' && (
-        <div
-          className="relative flex h-full w-full flex-1 flex-col overflow-hidden bg-cover bg-center"
-          style={{ backgroundImage: `url("${resolveAssetPath(wallpaper)}")` }}
-        >
+        <div className="relative flex h-full w-full flex-1 flex-col overflow-hidden">
           <TopMenuBar />
 
           {/* A maximized window lies over the menu bar */}

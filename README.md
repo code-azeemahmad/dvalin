@@ -194,7 +194,8 @@ WebOS includes a suite of authentic desktop applications accessible via the desk
 - Interactive step-by-step runner with live Linux execution output and knowledge evaluation quizzes.
 
 ### 6. Control Panel & Settings ([ControlPanelApp.tsx](file:///home/ubuntu/projects/webos/src/components/applications/ControlPanelApp.tsx))
-- Thirteen wallpapers. The colours are always Dragon Tide.
+- Thirteen wallpapers. The colours are always Dragon Tide. All pictures load during the boot screen, whose bar shows the real progress (8 seconds at most; the rest follows behind the desktop). A new wallpaper fades in once it is complete.
+- Browsers keep wallpapers and social icons for a week: give a changed picture a new file name.
 - Real-time display scaling (75% to 125%).
 - Volume and mute for the whole OS, and a separate switch for the system sounds.
 - VM snapshot management (export, import, inspect, and delete IndexedDB snapshots).

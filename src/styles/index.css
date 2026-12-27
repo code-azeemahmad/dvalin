@@ -381,3 +381,10 @@ body {
     animation: none;
   }
 }
+
+/* A new wallpaper over the old one */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
