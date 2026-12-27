@@ -14,7 +14,7 @@ export const SAFE_DEPTH = 5;
 export const FULL_LIGHT = 100;
 export const FLASK_LIGHT = 25;
 /** Units per second just below the surface */
-const BASE_BURN = 0.4;
+const BASE_BURN = 0.6;
 /** At this depth the lantern burns twice as fast, at double the depth three times. */
 const BURN_DEPTH = 40;
 

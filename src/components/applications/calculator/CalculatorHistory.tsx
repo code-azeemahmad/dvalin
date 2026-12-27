@@ -9,7 +9,7 @@ interface CalculatorHistoryProps {
 
 export const CalculatorHistory: React.FC<CalculatorHistoryProps> = ({ history, onUse, onClear }) => {
   if (history.length === 0) {
-    return <p className="px-2 py-6 text-center font-sans text-xs text-tide-mist">Your results appear here. Click one to use it again.</p>;
+    return <p className="px-2 py-6 text-center text-xs text-tide-mist">Your results appear here. Click one to use it again.</p>;
   }
   return (
     <div className="flex h-full flex-col">

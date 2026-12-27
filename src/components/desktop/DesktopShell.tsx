@@ -123,7 +123,7 @@ const DesktopContent: React.FC<{ onTurnOn: () => void }> = ({ onTurnOn }) => {
 
   return (
     <div
-      className="relative flex select-none flex-col overflow-hidden bg-tide-abyss font-sans text-tide-ice"
+      className="relative flex select-none flex-col overflow-hidden bg-tide-abyss text-tide-ice"
       style={{
         transform: displayScale !== 1 ? `scale(${displayScale})` : undefined,
         transformOrigin: 'top left',

@@ -47,7 +47,7 @@ export const BrowserApp: React.FC = () => {
   const canOpenDirectly = entry.year === null && route !== 'direct' && !(isSecurePage && url.startsWith('http:'));
 
   return (
-    <div className="flex h-full w-full select-none flex-col overflow-hidden bg-tide-deep font-sans text-tide-ice">
+    <div className="flex h-full w-full select-none flex-col overflow-hidden bg-tide-deep text-tide-ice">
       <BrowserToolbar
         url={url}
         year={session.year}

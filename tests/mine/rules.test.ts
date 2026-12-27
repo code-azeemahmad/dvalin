@@ -102,10 +102,11 @@ describe('dangers', () => {
   };
 
   it('gives time to explore, but less and less on the way down', () => {
-    expect(getSeconds(5)).toBeGreaterThan(200);
-    expect(getSeconds(40)).toBeGreaterThan(115);
-    expect(getSeconds(40)).toBeLessThan(135);
-    expect(getSeconds(120)).toBeLessThan(70);
+    expect(getSeconds(5)).toBeGreaterThan(135);
+    expect(getSeconds(5)).toBeLessThan(160);
+    expect(getSeconds(40)).toBeGreaterThan(75);
+    expect(getSeconds(40)).toBeLessThan(90);
+    expect(getSeconds(120)).toBeLessThan(45);
   });
 
   it('punishes digging straight down without a thought for the way back', () => {
@@ -116,8 +117,8 @@ describe('dangers', () => {
       for (; (run.y > 0 || run.action) && run.status === 'playing'; ticks += 1) run = step(run, 'up');
       return { run, seconds: (ticks * TICK_MS) / 1000 };
     };
-    expect(dive(120).run.status).toBe('playing');
-    expect(dive(150).run).toMatchObject({ status: 'lost', lostTo: 'dark' });
+    expect(dive(90).run.status).toBe('playing');
+    expect(dive(125).run).toMatchObject({ status: 'lost', lostTo: 'dark' });
   });
 
   it('ends the run when the light goes out', () => {
