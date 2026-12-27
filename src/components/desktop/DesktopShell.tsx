@@ -31,6 +31,7 @@ import { MusicPlayerApp } from '@/components/applications/MusicPlayerApp';
 import { ClaudeApp } from '@/components/applications/ClaudeApp';
 import { CommunityApp } from '@/components/applications/CommunityApp';
 import { MineApp } from '@/components/applications/MineApp';
+import { AimlApp } from '@/components/applications/AimlApp';
 import { ExperimentsApp } from '@/features/experiments/components/ExperimentsApp';
 import { LinuxDesktopApp } from '@/components/applications/LinuxDesktopApp';
 import { resolveAssetPath } from '@/utils/assetPath';
@@ -76,6 +77,8 @@ const AppContent = React.memo<AppContentProps>(({ appId, document, isMinimized, 
       return <CommunityApp />;
     case 'mine':
       return <MineApp isActive={isFocused && !isMinimized} />;
+    case 'aiml':
+      return <AimlApp />;
     case 'os-lab':
       return <ExperimentsApp />;
     case 'linux-desktop':

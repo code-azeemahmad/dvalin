@@ -163,6 +163,7 @@ const RUNNING_ICONS: Record<string, PixelIconName> = {
   claude: 'crab',
   community: 'guestbook',
   mine: 'pickaxe',
+  aiml: 'mind',
 };
 
 export const RetroDock: React.FC = () => {

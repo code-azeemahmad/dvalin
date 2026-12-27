@@ -32,10 +32,11 @@ import {
   Eraser,
   Power,
   type LucideIcon,
+  BrainCircuit,
 } from 'lucide-react';
 
 const ICONS: Record<string, LucideIcon> = {
-  Monitor, Terminal, Settings, Info, FileText, Folder, Calculator, Sliders, MessageSquare, Globe, Trash2, Music, Asterisk, BookHeart, Pickaxe, Eraser, Power,
+  Monitor, Terminal, Settings, Info, FileText, Folder, Calculator, Sliders, MessageSquare, Globe, Trash2, Music, Asterisk, BookHeart, Pickaxe, Eraser, Power, BrainCircuit,
 };
 
 const CONTROL =

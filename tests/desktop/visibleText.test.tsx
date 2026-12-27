@@ -15,6 +15,7 @@ import { LicensesApp } from '@/components/applications/LicensesApp';
 import { ShutDownApp } from '@/components/applications/ShutDownApp';
 import { SystemInfoApp } from '@/components/applications/SystemInfoApp';
 import { OffScreen } from '@/components/retro/OffScreen';
+import { AimlApp } from '@/components/applications/AimlApp';
 import { BrowserApp } from '@/components/applications/BrowserApp';
 import { CalculatorApp } from '@/components/applications/CalculatorApp';
 import { ClaudeApp } from '@/components/applications/ClaudeApp';
@@ -66,6 +67,7 @@ const SCREENS: Record<string, React.ReactElement> = {
   'File Explorer': <FileExplorerApp />,
   Messages: <MessagesApp />,
   "Dvalin's Mine": <MineApp isActive />,
+  AIML: <AimlApp />,
   'Music Player': <MusicPlayerApp />,
   'Text Editor': <TextEditorApp />,
   Trash: <TrashApp />,
